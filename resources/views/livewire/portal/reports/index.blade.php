@@ -220,7 +220,6 @@
                 <div class="col-lg-5">
                     <h6 class="fw-semibold mb-2">Par type de véhicule</h6>
                     @if($maintenanceCostByCategory->isEmpty())
-                        <p class="text-muted small">Aucune donnée.</p>
                     @else
                     <div class="table-responsive">
                         <table class="table table-sm table-hover mb-0">
