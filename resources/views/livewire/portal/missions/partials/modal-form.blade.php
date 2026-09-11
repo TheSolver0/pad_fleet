@@ -1,7 +1,7 @@
 @if($showFormModal)
 <div class="modal show d-block" tabindex="-1" style="background: rgba(0,0,0,0.4);">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <div class="modal-content" style="overflow-y: scroll">
+        <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">{{ $editingId ? 'Modifier le déplacement' : 'Nouveau déplacement' }}</h5>
                 <button type="button" class="btn-close" wire:click="$set('showFormModal', false)"></button>
@@ -87,11 +87,20 @@
                             </div>
                             
                             @if(!$create_demandeur)
-                                <select class="form-select @error('demandeur_id') is-invalid @enderror" wire:model="demandeur_id">
-                                    <option value="">—</option>
-                                    @foreach($demandeurs as $d)
-                                        <option value="{{ $d->id }}">{{ $d->name }}</option>
-                                    @endforeach
+                                <select class="form-select @error('demandeur_id') is-invalid @enderror" wire:model="requester_selection">
+                                    <option value="">— Choisir un demandeur —</option>
+                                    <optgroup label="Personnes et demandeurs enregistrés">
+                                        @foreach($directDemandeurs as $d)<option value="demandeur:{{ $d->id }}">{{ $d->name }}</option>@endforeach
+                                    </optgroup>
+                                    <optgroup label="Directions PAD">
+                                        @foreach($directions as $direction)<option value="direction:{{ $direction->id }}">{{ $direction->name }}</option>@endforeach
+                                    </optgroup>
+                                    <optgroup label="Départements PAD">
+                                        @foreach($departments as $department)<option value="department:{{ $department->id }}">{{ $department->name }}</option>@endforeach
+                                    </optgroup>
+                                    <optgroup label="Services PAD">
+                                        @foreach($orgServices as $service)<option value="service:{{ $service->id }}">{{ $service->name }}</option>@endforeach
+                                    </optgroup>
                                 </select>
                                 @error('demandeur_id') <span class="invalid-feedback">{{ $message }}</span> @enderror
                             @else

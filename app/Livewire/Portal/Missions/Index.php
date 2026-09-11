@@ -40,6 +40,7 @@ class Index extends Component
     public ?int $vehicle_id = null;
     public ?int $driver_id = null;
     public ?int $demandeur_id = null;
+    public string $requester_selection = '';
     public string $date_start = '';
     public string $date_end = '';
     public string $km_departure = '';
@@ -185,6 +186,12 @@ class Index extends Component
         $this->vehicle_id = $m->vehicle_id;
         $this->driver_id = $m->driver_id;
         $this->demandeur_id = $m->demandeur_id;
+        $this->requester_selection = match ($m->demandeur?->demandeur_type) {
+            Demandeur::TYPE_DIRECTION => $m->demandeur->direction_id ? 'direction:'.$m->demandeur->direction_id : 'demandeur:'.$m->demandeur_id,
+            Demandeur::TYPE_DEPARTMENT => $m->demandeur->department_id ? 'department:'.$m->demandeur->department_id : 'demandeur:'.$m->demandeur_id,
+            Demandeur::TYPE_SERVICE => $m->demandeur->org_service_id ? 'service:'.$m->demandeur->org_service_id : 'demandeur:'.$m->demandeur_id,
+            default => 'demandeur:'.$m->demandeur_id,
+        };
         $this->date_start = $m->date_start->format('Y-m-d');
         $this->date_end = $m->date_end->format('Y-m-d');
         $this->km_departure = $m->km_departure !== null ? (string) $m->km_departure : '';
@@ -203,6 +210,9 @@ class Index extends Component
     public function saveMission(): void
     {
         $this->authorizeManage();
+        if (! $this->create_demandeur) {
+            $this->resolveRequesterSelection();
+        }
         // Créer le demandeur AVANT validation si nécessaire
         if ($this->create_demandeur && $this->new_demandeur_name) {
             $demandeur = Demandeur::create([
@@ -401,6 +411,7 @@ class Index extends Component
         $this->vehicle_id = null;
         $this->driver_id = null;
         $this->demandeur_id = null;
+        $this->requester_selection = '';
         $this->date_start = '';
         $this->date_end = '';
         $this->km_departure = '';
@@ -464,6 +475,48 @@ class Index extends Component
     public function updatedNewDemandeurOrgServiceId(): void
     {
         $this->new_demandeur_name = \App\Models\OrgService::find($this->new_demandeur_org_service_id)?->name ?? '';
+    }
+
+    private function resolveRequesterSelection(): void
+    {
+        // Compatibilité avec les appels existants qui renseignent directement demandeur_id.
+        if ($this->requester_selection === '' && $this->demandeur_id) {
+            return;
+        }
+        if (! str_contains($this->requester_selection, ':')) {
+            $this->demandeur_id = null;
+            return;
+        }
+
+        [$type, $rawId] = explode(':', $this->requester_selection, 2);
+        $id = (int) $rawId;
+        if ($type === 'demandeur') {
+            $this->demandeur_id = Demandeur::whereKey($id)->value('id');
+            return;
+        }
+
+        $definitions = [
+            'direction' => [Demandeur::TYPE_DIRECTION, \App\Models\Direction::class, 'direction_id'],
+            'department' => [Demandeur::TYPE_DEPARTMENT, \App\Models\Department::class, 'department_id'],
+            'service' => [Demandeur::TYPE_SERVICE, \App\Models\OrgService::class, 'org_service_id'],
+        ];
+        if (! isset($definitions[$type])) {
+            $this->demandeur_id = null;
+            return;
+        }
+
+        [$requesterType, $modelClass, $foreignKey] = $definitions[$type];
+        $organisation = $modelClass::find($id);
+        if (! $organisation) {
+            $this->demandeur_id = null;
+            return;
+        }
+
+        $requester = Demandeur::firstOrCreate(
+            ['demandeur_type' => $requesterType, $foreignKey => $organisation->id],
+            ['name' => $organisation->name]
+        );
+        $this->demandeur_id = $requester->id;
     }
 
     /**
@@ -667,6 +720,8 @@ class Index extends Component
             ->orderBy('last_name')
             ->get(['id', 'first_name', 'last_name']);
         $demandeurs = Demandeur::orderBy('name')->get(['id', 'name']);
+        $directDemandeurs = Demandeur::whereIn('demandeur_type', [Demandeur::TYPE_PERSON, Demandeur::TYPE_PARTICULIER])
+            ->orWhereNull('demandeur_type')->orderBy('name')->get(['id', 'name']);
         $technicians = Mechanic::where('is_active', true)->orderBy('last_name')->get(['id', 'first_name', 'last_name']);
         $cities = \App\Models\City::active()->orderBy('name')->get(['id', 'name', 'region']);
         $regions = Region::orderBy('name')->get(['id', 'name']);
@@ -682,6 +737,7 @@ class Index extends Component
             'vehicles' => $vehicles,
             'drivers' => $drivers,
             'demandeurs' => $demandeurs,
+            'directDemandeurs' => $directDemandeurs,
             'technicians' => $technicians,
             'cities' => $cities,
             'regions' => $regions,

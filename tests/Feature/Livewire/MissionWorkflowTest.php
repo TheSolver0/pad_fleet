@@ -80,6 +80,28 @@ class MissionWorkflowTest extends FeatureTestCase
         ]);
     }
 
+    public function test_direction_is_available_directly_without_opening_new_requester_form(): void
+    {
+        $vehicle = FleetTestData::vehicle();
+        $direction = Direction::create(['code' => 'DFC', 'name' => 'Direction des Finances et de la Comptabilité']);
+
+        Livewire::test(MissionsIndex::class)
+            ->call('openCreate')
+            ->assertSee('Directions PAD')
+            ->assertSee('Direction des Finances et de la Comptabilité')
+            ->set('vehicle_id', $vehicle->id)
+            ->set('requester_selection', 'direction:'.$direction->id)
+            ->set('date_start', '2026-09-19')
+            ->set('date_end', '2026-09-19')
+            ->call('saveMission')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('demandeurs', [
+            'demandeur_type' => 'direction',
+            'direction_id' => $direction->id,
+        ]);
+    }
+
     public function test_mission_approval_workflow(): void
     {
         $vehicle = FleetTestData::vehicle();

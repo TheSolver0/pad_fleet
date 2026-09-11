@@ -407,6 +407,7 @@
 }
 /* Garde les actions visibles et le contenu défilable dans toutes les modales. */
 .modal.show .modal-dialog { max-height: calc(100dvh - 1rem); margin-top: .5rem; margin-bottom: .5rem; }
-.modal.show .modal-content { max-height: calc(100dvh - 1rem); overflow: hidden; }
+.modal.show .modal-content { display: flex; flex-direction: column; height: calc(100dvh - 1rem); max-height: calc(100dvh - 1rem); overflow: hidden; }
+.modal.show .modal-content > form { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; }
 .modal.show .modal-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .modal.show .modal-footer { flex-shrink: 0; background: #fff; position: sticky; bottom: 0; z-index: 2; }
