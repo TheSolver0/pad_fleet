@@ -20,6 +20,13 @@ class Mission extends Model
     public const STATUS_REJECTED = 'rejected';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
+    public const TYPE_CITY = 'city';
+    public const TYPE_OUT_OF_CITY = 'out_of_city';
+
+    public static function travelTypeOptions(): array
+    {
+        return [self::TYPE_CITY => 'En ville', self::TYPE_OUT_OF_CITY => 'Hors ville'];
+    }
 
     public static function statusOptions(): array
     {
@@ -35,7 +42,7 @@ class Mission extends Model
     }
 
     protected $fillable = [
-        'vehicle_id', 'driver_id', 'demandeur_id', 'city_id', 'date_start', 'date_end',
+        'vehicle_id', 'driver_id', 'demandeur_id', 'city_id', 'travel_type', 'mission_order_number', 'date_start', 'date_end',
         'km_departure', 'km_return', 'distance_km', 'estimated_distance_km', 'destination', 'raison', 'status',
         'approved_by', 'approved_at', 'notes',
         'compte_rendu', 'compte_rendu_by', 'compte_rendu_at',

@@ -272,7 +272,7 @@
     @if($data['total'] === 0)
         <div class="alert alert-info">
             <i class="bi bi-info-circle me-2"></i>
-            Aucune mission trouvée sur la période
+            Aucun déplacement trouvé sur la période
             @if($period_start) du <strong>{{ \Carbon\Carbon::parse($period_start)->translatedFormat('d F Y') }}</strong> @endif
             @if($period_end) au <strong>{{ \Carbon\Carbon::parse($period_end)->translatedFormat('d F Y') }}</strong> @endif.
         </div>
@@ -318,7 +318,7 @@
     <div class="synth-kpi-grid">
         <div class="synth-kpi">
             <div class="synth-kpi-value synth-kpi-accent">{{ number_format($total) }}</div>
-            <div class="synth-kpi-label">Missions enregistrées</div>
+            <div class="synth-kpi-label">Déplacements enregistrés</div>
         </div>
         <div class="synth-kpi">
             <div class="synth-kpi-value synth-kpi-accent-teal">{{ number_format($totalJours) }}</div>
@@ -326,7 +326,7 @@
         </div>
         <div class="synth-kpi">
             <div class="synth-kpi-value synth-kpi-accent-green">{{ $avgDuration }}</div>
-            <div class="synth-kpi-label">Durée moyenne par mission (jours)</div>
+            <div class="synth-kpi-label">Durée moyenne par déplacement (jours)</div>
         </div>
         <div class="synth-kpi">
             @if($topDest)
@@ -416,7 +416,7 @@
                 <div style="background:var(--border);border-radius:10px;padding:1rem;">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <strong style="font-size:.9rem">{{ $region }}</strong>
-                        <span class="badge bg-primary bg-opacity-10 text-primary">{{ $info['count'] }} mission{{ $info['count'] > 1 ? 's' : '' }}</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary">{{ $info['count'] }} déplacement{{ $info['count'] > 1 ? 's' : '' }}</span>
                     </div>
                     <div>
                         @foreach($info['villes'] as $ville)
@@ -434,7 +434,7 @@
     <div class="synth-section">
         <h5 class="synth-section-title">
             <i class="bi bi-list-columns"></i>
-            6. Liste Détaillée des Missions
+            6. Liste détaillée des déplacements
         </h5>
         <div class="table-responsive">
             <table class="table table-sm table-hover mission-table mb-0">

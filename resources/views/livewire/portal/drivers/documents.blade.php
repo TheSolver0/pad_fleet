@@ -54,6 +54,6 @@
             </div>
         </div>
     @empty
-        <div class="alert alert-info">Aucun véhicule lié à vos missions pour le moment.</div>
+        <div class="alert alert-info">Aucun véhicule lié à vos déplacements pour le moment.</div>
     @endforelse
 </div>

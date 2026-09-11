@@ -75,6 +75,7 @@ class ControlSheets extends Component
                 $this->km_depart   = $mission->km_departure !== null ? (string) $mission->km_departure : '';
                 $this->km_retour   = $mission->km_return !== null ? (string) $mission->km_return : '';
                 $this->destination = $mission->destination ?? '';
+                $this->ordre_mission = $mission->mission_order_number ?? '';
                 $this->showFormModal = true;
             }
         } elseif ($scheduleId) {
@@ -128,13 +129,14 @@ class ControlSheets extends Component
             return;
         }
         $this->vehicle_schedule_id = null;
-        $this->vehicle_id  = $this->vehicle_id ?: $mission->vehicle_id;
-        $this->driver_id   = $this->driver_id ?: $mission->driver_id;
-        $this->destination = $this->destination !== '' ? $this->destination : ($mission->destination ?? '');
-        $this->date_depart = $this->date_depart !== '' ? $this->date_depart : ($mission->date_start?->format('Y-m-d') ?? '');
-        $this->date_retour = $this->date_retour !== '' ? $this->date_retour : ($mission->date_end?->format('Y-m-d') ?? '');
-        $this->km_depart   = $this->km_depart !== '' ? $this->km_depart : ($mission->km_departure !== null ? (string) $mission->km_departure : '');
-        $this->km_retour   = $this->km_retour !== '' ? $this->km_retour : ($mission->km_return !== null ? (string) $mission->km_return : '');
+        $this->vehicle_id  = $mission->vehicle_id;
+        $this->driver_id   = $mission->driver_id;
+        $this->destination = $mission->destination ?? '';
+        $this->ordre_mission = $mission->mission_order_number ?? '';
+        $this->date_depart = $mission->date_start?->format('Y-m-d') ?? '';
+        $this->date_retour = $mission->date_end?->format('Y-m-d') ?? '';
+        $this->km_depart   = $mission->km_departure !== null ? (string) $mission->km_departure : '';
+        $this->km_retour   = $mission->km_return !== null ? (string) $mission->km_return : '';
     }
 
     /**
@@ -214,8 +216,16 @@ class ControlSheets extends Component
         $this->validate([
             'vehicle_id'  => 'required|exists:vehicles,id',
             'date_depart' => 'required|date',
-            'km_depart'   => 'nullable|integer|min:0',
-            'km_retour'   => 'nullable|integer|min:0',
+            'date_retour' => 'nullable|date|after_or_equal:date_depart',
+            'mission_id' => 'nullable|exists:missions,id',
+            'driver_id' => 'nullable|exists:drivers,id',
+            'km_depart'   => ['nullable', 'integer', 'min:0', function ($attribute, $value, $fail) {
+                $current = Vehicle::whereKey($this->vehicle_id)->value('mileage');
+                if ($value !== null && $value !== '' && $current !== null && (int) $value < (int) $current) {
+                    $fail("Le kilométrage de départ ne peut pas être inférieur au kilométrage actuel ({$current} km)." );
+                }
+            }],
+            'km_retour'   => 'nullable|integer|min:0|gte:km_depart',
         ]);
 
         $data = [

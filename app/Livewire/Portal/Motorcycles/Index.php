@@ -15,6 +15,9 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use App\Models\Department;
+use App\Models\Direction;
+use App\Models\OrgService;
+use App\Models\Driver;
 
 class Index extends Component
 {
@@ -41,6 +44,10 @@ class Index extends Component
     public string $status = Vehicle::STATUS_AVAILABLE;
     public ?int $garage_id = null;
     public ?int $assigned_person_id = null;
+    public ?int $assigned_driver_id = null;
+    public ?int $assigned_direction_id = null;
+    public ?int $assigned_department_id = null;
+    public ?int $assigned_org_service_id = null;
     public string $assignment_type = '';
     public bool $assignment_period_indefinite = true;
     public string $assignment_start_at = '';
@@ -83,7 +90,8 @@ class Index extends Component
             : 'required|string|max:20|unique:vehicles,registration';
         return [
             'registration' => $unique,
-            'vehicle_model_id' => 'required|exists:vehicle_models,id',
+            'brand_id' => 'required|exists:brands,id',
+            'vehicle_model_id' => 'nullable|exists:vehicle_models,id',
             'purchase_date' => 'nullable|date',
             'purchase_price' => 'nullable|numeric|min:0',
             'mileage' => 'nullable|integer|min:0',
@@ -91,6 +99,10 @@ class Index extends Component
             'status' => 'required|in:available,in_use,repair,out_of_service',
             'garage_id' => 'nullable|exists:garages,id',
             'assigned_person_id' => 'nullable|exists:persons,id',
+            'assigned_driver_id' => 'nullable|exists:drivers,id',
+            'assigned_direction_id' => 'nullable|exists:directions,id',
+            'assigned_department_id' => 'nullable|exists:departments,id',
+            'assigned_org_service_id' => 'nullable|exists:org_services,id',
             'assignment_type' => 'nullable|string|in:dotation,affectation,liaison,lucatelli,sec_surete,travaux,missions,transport_vip',
             'assignment_start_at' => 'nullable|date',
             'assignment_end_at' => 'nullable|date|after_or_equal:assignment_start_at',
@@ -114,7 +126,7 @@ class Index extends Component
         $this->editingId = $v->id;
         $this->registration = $v->registration;
         $this->vehicle_model_id = $v->vehicle_model_id;
-        $this->brand_id = $v->vehicleModel?->brand_id;
+        $this->brand_id = $v->brand_id ?? $v->vehicleModel?->brand_id;
         $this->purchase_date = $v->purchase_date?->format('Y-m-d') ?? '';
         $this->purchase_price = $v->purchase_price ? format_money($v->purchase_price, 2) : '';
         $this->mileage = (string) $v->mileage;
@@ -122,6 +134,10 @@ class Index extends Component
         $this->status = $v->status;
         $this->garage_id = $v->garage_id;
         $this->assigned_person_id = $v->assigned_person_id;
+        $this->assigned_driver_id = $v->assigned_driver_id;
+        $this->assigned_direction_id = $v->assigned_direction_id;
+        $this->assigned_department_id = $v->assigned_department_id;
+        $this->assigned_org_service_id = $v->assigned_org_service_id;
         $this->assignment_type = $v->assignment_type ?? '';
         $this->assignment_period_indefinite = $v->assignment_end_at === null;
         $this->assignment_start_at = $v->assignment_start_at?->format('Y-m-d') ?? '';
@@ -137,6 +153,7 @@ class Index extends Component
         $data = [
             'registration' => $this->registration,
             'vehicle_model_id' => $this->vehicle_model_id,
+            'brand_id' => $this->brand_id,
             'category' => Vehicle::CATEGORY_MOTO,
             'purchase_date' => $this->purchase_date ?: null,
             'purchase_price' => $this->purchase_price ?: null,
@@ -145,6 +162,10 @@ class Index extends Component
             'status' => $this->status,
             'garage_id' => $this->garage_id,
             'assigned_person_id' => $this->assigned_person_id,
+            'assigned_driver_id' => $this->assigned_driver_id,
+            'assigned_direction_id' => $this->assigned_direction_id,
+            'assigned_department_id' => $this->assigned_department_id,
+            'assigned_org_service_id' => $this->assigned_org_service_id,
             'assignment_type' => $this->assignment_type ?: null,
             'assignment_start_at' => $this->assignment_start_at ?: null,
             'assignment_end_at' => $this->assignment_period_indefinite ? null : ($this->assignment_end_at ?: null),
@@ -374,6 +395,10 @@ class Index extends Component
         $this->status = Vehicle::STATUS_AVAILABLE;
         $this->garage_id = null;
         $this->assigned_person_id = null;
+        $this->assigned_driver_id = null;
+        $this->assigned_direction_id = null;
+        $this->assigned_department_id = null;
+        $this->assigned_org_service_id = null;
         $this->assignment_type = '';
         $this->assignment_period_indefinite = true;
         $this->assignment_start_at = '';
@@ -389,7 +414,7 @@ class Index extends Component
     {
         $query = Vehicle::query()
             ->where('category', Vehicle::CATEGORY_MOTO)
-            ->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedPerson:id,name']);
+            ->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedPerson:id,name', 'assignedDriver:id,first_name,last_name']);
 
         if ($this->search !== '') {
             $query->where(function ($q) {
@@ -412,6 +437,9 @@ class Index extends Component
         $persons = Person::orderBy('name')->get(['id', 'name']);
         $docVehicle = $this->docVehicleId ? Vehicle::with(['documents', 'photos', 'carteGrises'])->find($this->docVehicleId) : null;
         $departments = Department::orderBy('name')->get();
+        $directions = Direction::orderBy('name')->get(['id', 'name']);
+        $orgServices = OrgService::orderBy('name')->get(['id', 'name']);
+        $drivers = Driver::orderBy('last_name')->get(['id', 'first_name', 'last_name']);
 
         return view('livewire.portal.motorcycles.index', [
             'motos' => $motos,
@@ -421,6 +449,9 @@ class Index extends Component
             'persons' => $persons,
             'docVehicle' => $docVehicle,
             'departments' => $departments,
+            'directions' => $directions,
+            'orgServices' => $orgServices,
+            'drivers' => $drivers,
         ])->layout('layouts.app', ['title' => 'Gestion des motos']);
     }
 }

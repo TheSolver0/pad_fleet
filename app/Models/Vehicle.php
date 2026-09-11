@@ -125,9 +125,10 @@ class Vehicle extends Model
     private const REFORM_YEARS = 12;
 
     protected $fillable = [
-        'registration', 'vehicle_model_id', 'category', 'purchase_date', 'purchase_price',
+        'registration', 'vehicle_model_id', 'brand_id', 'category', 'purchase_date', 'purchase_price',
         'venal_value', 'mileage', 'power', 'status', 'garage_id',
-        'assigned_person_id', 'assignment_type', 'assignment_start_at', 'assignment_end_at', 'notes',
+        'assigned_person_id', 'assigned_driver_id', 'assigned_direction_id', 'assigned_department_id',
+        'assigned_org_service_id', 'assignment_type', 'assignment_start_at', 'assignment_end_at', 'notes',
     ];
 
     protected function casts(): array
@@ -148,6 +149,8 @@ class Vehicle extends Model
         return $this->belongsTo(VehicleModel::class, 'vehicle_model_id');
     }
 
+    public function brand(): BelongsTo { return $this->belongsTo(Brand::class); }
+
     public function garage(): BelongsTo
     {
         return $this->belongsTo(Garage::class);
@@ -157,6 +160,11 @@ class Vehicle extends Model
     {
         return $this->belongsTo(Person::class, 'assigned_person_id');
     }
+
+    public function assignedDriver(): BelongsTo { return $this->belongsTo(Driver::class, 'assigned_driver_id'); }
+    public function assignedDirection(): BelongsTo { return $this->belongsTo(Direction::class, 'assigned_direction_id'); }
+    public function assignedDepartment(): BelongsTo { return $this->belongsTo(Department::class, 'assigned_department_id'); }
+    public function assignedOrgService(): BelongsTo { return $this->belongsTo(OrgService::class, 'assigned_org_service_id'); }
 
     public function documents(): HasMany
     {
@@ -278,7 +286,7 @@ class Vehicle extends Model
     {
         return match ($this->status) {
             self::STATUS_AVAILABLE => 'Disponible',
-            self::STATUS_IN_USE => 'En mission',
+            self::STATUS_IN_USE => 'En déplacement',
             self::STATUS_REPAIR => 'En réparation',
             self::STATUS_OUT_OF_SERVICE => 'Hors service',
             default => $this->status,

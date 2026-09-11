@@ -29,7 +29,7 @@
 
     <table class="kpi">
         <tr>
-            <td><div class="label">Missions</div><div class="value">{{ $stats['missions_count'] }}</div></td>
+            <td><div class="label">Déplacements</div><div class="value">{{ $stats['missions_count'] }}</div></td>
             <td><div class="label">Distance totale (km)</div><div class="value">{{ number_format($stats['missions_distance'], 0, ',', ' ') }}</div></td>
             <td><div class="label">Reparations</div><div class="value">{{ $stats['repairs_count'] }}</div></td>
             <td><div class="label">Cout reparations (F)</div><div class="value">{{ number_format($stats['repairs_cost'], 0, ',', ' ') }}</div></td>

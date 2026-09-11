@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Documents de mission</h5>
+                <h5 class="modal-title">Documents du déplacement</h5>
                 <button type="button" class="btn-close" wire:click="$set('showDocumentModal', false)"></button>
             </div>
             <form wire:submit="saveDocuments">
@@ -58,7 +58,7 @@
                         <label class="form-label">Type de document</label>
                         <select class="form-select" wire:model="document_type">
                             <option value="ordre_mission">Ordre de mission</option>
-                            <option value="rapport">Rapport de mission</option>
+                            <option value="rapport">Rapport de déplacement</option>
                             <option value="facture">Facture</option>
                             <option value="recu">Reçu</option>
                             <option value="autre">Autre document</option>
@@ -71,7 +71,7 @@
                             <div class="col-md-5">
                                 <select class="form-select form-select-sm" wire:model="document_type">
                                     <option value="ordre_mission">Ordre de mission</option>
-                                    <option value="rapport">Rapport de mission</option>
+                                    <option value="rapport">Rapport de déplacement</option>
                                     <option value="facture">Facture</option>
                                     <option value="recu">Reçu</option>
                                     <option value="autre">Autre document</option>

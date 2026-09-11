@@ -5,6 +5,10 @@ namespace App\Livewire\Portal\Missions;
 use App\Models\Direction;
 use App\Models\Driver;
 use App\Models\Mission;
+use App\Models\Vehicle;
+use App\Models\Department;
+use App\Models\OrgService;
+use App\Models\Demandeur;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -16,6 +20,13 @@ class Analytics extends Component
     public ?int $driver_id = null;
     public ?int $direction_id = null;
     public string $status = '';
+    public ?int $vehicle_id = null;
+    public ?int $department_id = null;
+    public ?int $org_service_id = null;
+    public ?int $demandeur_id = null;
+    public string $destination = '';
+    public string $raison = '';
+    public string $travel_type = '';
 
     public function mount(): void
     {
@@ -30,7 +41,7 @@ class Analytics extends Component
 
         $query = Mission::query()
             ->whereBetween('date_start', [$start, $end])
-            ->with(['driver', 'vehicle', 'demandeur.direction', 'technicians']);
+            ->with(['driver', 'vehicle', 'demandeur.direction', 'demandeur.department', 'demandeur.orgService', 'technicians']);
 
         if ($this->driver_id) {
             $query->where('driver_id', $this->driver_id);
@@ -38,6 +49,13 @@ class Analytics extends Component
         if ($this->direction_id) {
             $query->whereHas('demandeur', fn ($q) => $q->where('direction_id', $this->direction_id));
         }
+        if ($this->vehicle_id) $query->where('vehicle_id', $this->vehicle_id);
+        if ($this->department_id) $query->whereHas('demandeur', fn ($q) => $q->where('department_id', $this->department_id));
+        if ($this->org_service_id) $query->whereHas('demandeur', fn ($q) => $q->where('org_service_id', $this->org_service_id));
+        if ($this->demandeur_id) $query->where('demandeur_id', $this->demandeur_id);
+        if ($this->destination !== '') $query->where('destination', 'like', '%'.$this->destination.'%');
+        if ($this->raison !== '') $query->where('raison', 'like', '%'.$this->raison.'%');
+        if ($this->travel_type !== '') $query->where('travel_type', $this->travel_type);
         if ($this->status !== '') {
             if ($this->status === Mission::STATUS_PROGRAMMED) {
                 $query->whereIn('status', [Mission::STATUS_PROGRAMMED, Mission::STATUS_APPROVED]);
@@ -96,6 +114,21 @@ class Analytics extends Component
             ->take(8)
             ->values();
 
+        $rank = fn (string $key, callable $label) => $missions->groupBy($key)->map(fn ($items) => [
+            'name' => $label($items->first()), 'missions' => $items->count(),
+        ])->sortByDesc('missions')->take(8)->values();
+        $topDepartments = $rank('demandeur.department_id', fn ($m) => $m->demandeur?->department?->name ?? 'Non renseigné');
+        $topServices = $rank('demandeur.org_service_id', fn ($m) => $m->demandeur?->orgService?->name ?? 'Non renseigné');
+        $topRequesters = $rank('demandeur_id', fn ($m) => $m->demandeur?->name ?? 'Non renseigné');
+        $topDestinations = $rank('destination', fn ($m) => $m->destination ?: 'Non renseignée');
+        $topReasons = $rank('raison', fn ($m) => $m->raison ?: 'Non renseigné');
+        $byTravelType = [
+            'city' => $missions->where('travel_type', Mission::TYPE_CITY)->count(),
+            'out_of_city' => $missions->where('travel_type', Mission::TYPE_OUT_OF_CITY)->count(),
+        ];
+        $trend = $missions->groupBy(fn ($m) => $m->date_start->format('Y-m'))->map->count()->sortKeys()
+            ->map(fn ($count, $period) => ['period' => $period, 'count' => $count])->values();
+
         $topTechnicians = $missions
             ->flatMap(function ($mission) {
                 return $mission->technicians->map(function ($tech) use ($mission) {
@@ -124,6 +157,13 @@ class Analytics extends Component
             'top_vehicles' => $topVehicles,
             'top_directions' => $topDirections,
             'top_technicians' => $topTechnicians,
+            'top_departments' => $topDepartments,
+            'top_services' => $topServices,
+            'top_requesters' => $topRequesters,
+            'top_destinations' => $topDestinations,
+            'top_reasons' => $topReasons,
+            'by_travel_type' => $byTravelType,
+            'trend' => $trend,
         ];
     }
 
@@ -133,8 +173,12 @@ class Analytics extends Component
             'stats' => $this->stats,
             'drivers' => Driver::orderBy('last_name')->get(['id', 'first_name', 'last_name']),
             'directions' => Direction::orderBy('name')->get(['id', 'name']),
+            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'orgServices' => OrgService::orderBy('name')->get(['id', 'name']),
+            'vehicles' => Vehicle::orderBy('registration')->get(['id', 'registration']),
+            'demandeurs' => Demandeur::orderBy('name')->get(['id', 'name']),
+            'travelTypeOptions' => Mission::travelTypeOptions(),
             'statusOptions' => Mission::statusOptions(),
         ])->layout('layouts.app', ['title' => 'Analyses déplacements']);
     }
 }
-

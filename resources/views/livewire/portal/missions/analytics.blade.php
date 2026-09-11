@@ -27,14 +27,21 @@
                             <option value="{{ $statusValue }}">{{ $statusLabel }}</option>
                         @endforeach
                     </select>
+                    <select class="form-select form-select-sm" wire:model.live="vehicle_id"><option value="">Tous véhicules</option>@foreach($vehicles as $vehicle)<option value="{{ $vehicle->id }}">{{ $vehicle->registration }}</option>@endforeach</select>
+                    <select class="form-select form-select-sm" wire:model.live="department_id"><option value="">Tous départements</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select>
+                    <select class="form-select form-select-sm" wire:model.live="org_service_id"><option value="">Tous services</option>@foreach($orgServices as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select>
+                    <select class="form-select form-select-sm" wire:model.live="demandeur_id"><option value="">Tous demandeurs</option>@foreach($demandeurs as $demandeur)<option value="{{ $demandeur->id }}">{{ $demandeur->name }}</option>@endforeach</select>
+                    <select class="form-select form-select-sm" wire:model.live="travel_type"><option value="">Ville et hors ville</option>@foreach($travelTypeOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
+                    <input class="form-control form-control-sm" wire:model.live.debounce.300ms="destination" placeholder="Destination">
+                    <input class="form-control form-control-sm" wire:model.live.debounce.300ms="raison" placeholder="Motif">
                 </div>
                 <div class="module-toolbar-actions">
                     <a class="btn btn-sm btn-outline-success"
-                       href="{{ route('reports.missions-analytics.export.excel', ['start_date' => $start_date, 'end_date' => $end_date, 'driver_id' => $driver_id, 'direction_id' => $direction_id, 'status' => $status]) }}">
+                       href="{{ route('reports.missions-analytics.export.excel', compact('start_date', 'end_date', 'driver_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}">
                         <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
                     </a>
                     <a class="btn btn-sm btn-outline-secondary"
-                       href="{{ route('reports.missions-analytics.export.pdf', ['start_date' => $start_date, 'end_date' => $end_date, 'driver_id' => $driver_id, 'direction_id' => $direction_id, 'status' => $status]) }}"
+                       href="{{ route('reports.missions-analytics.export.pdf', compact('start_date', 'end_date', 'driver_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}"
                        target="_blank">
                         <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
                     </a>
@@ -75,7 +82,7 @@
             <div class="row g-3 mb-3">
                 <div class="col-md-12">
                     <div class="card h-100">
-                        <div class="card-header">Véhicules les plus utilisés (missions &amp; km parcourus)</div>
+                        <div class="card-header">Véhicules les plus utilisés (déplacements &amp; km parcourus)</div>
                         <div class="card-body" style="height:260px;position:relative">
                             <canvas id="chartTopVehicles"></canvas>
                         </div>
@@ -84,6 +91,10 @@
             </div>
 
             <div class="row g-3">
+                <div class="col-md-6"><div class="card h-100"><div class="card-header">Ville / hors ville</div><div class="card-body"><span class="badge bg-primary me-2">En ville: {{ $stats['by_travel_type']['city'] }}</span><span class="badge bg-info">Hors ville: {{ $stats['by_travel_type']['out_of_city'] }}</span></div></div></div>
+                <div class="col-md-6"><div class="card h-100"><div class="card-header">Destinations fréquentes</div><table class="table table-sm mb-0">@foreach($stats['top_destinations'] as $row)<tr><td>{{ $row['name'] }}</td><td class="text-end">{{ $row['missions'] }}</td></tr>@endforeach</table></div></div>
+                <div class="col-md-6"><div class="card h-100"><div class="card-header">Demandeurs fréquents</div><table class="table table-sm mb-0">@foreach($stats['top_requesters'] as $row)<tr><td>{{ $row['name'] }}</td><td class="text-end">{{ $row['missions'] }}</td></tr>@endforeach</table></div></div>
+                <div class="col-md-6"><div class="card h-100"><div class="card-header">Motifs fréquents</div><table class="table table-sm mb-0">@foreach($stats['top_reasons'] as $row)<tr><td>{{ $row['name'] }}</td><td class="text-end">{{ $row['missions'] }}</td></tr>@endforeach</table></div></div>
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-header">Top directions (déplacements)</div>
@@ -92,7 +103,7 @@
                                 <thead>
                                     <tr>
                                         <th>Direction</th>
-                                        <th class="text-end">Missions</th>
+                                        <th class="text-end">Déplacements</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -117,7 +128,7 @@
                                 <thead>
                                     <tr>
                                         <th>Chauffeur</th>
-                                        <th class="text-end">Missions</th>
+                                        <th class="text-end">Déplacements</th>
                                         <th class="text-end">Distance (km)</th>
                                     </tr>
                                 </thead>
@@ -138,13 +149,13 @@
                 </div>
                 <div class="col-md-12">
                     <div class="card h-100">
-                        <div class="card-header">Top techniciens missionnés (rotation)</div>
+                        <div class="card-header">Top techniciens affectés (rotation)</div>
                         <div class="table-responsive">
                             <table class="table table-sm mb-0">
                                 <thead>
                                     <tr>
                                         <th>Technicien</th>
-                                        <th class="text-end">Missions</th>
+                                        <th class="text-end">Déplacements</th>
                                         <th class="text-end">Distance cumulée (km)</th>
                                     </tr>
                                 </thead>
@@ -183,7 +194,7 @@
             data: {
                 labels: TOP_VEHICLES.map(r => r.name),
                 datasets: [
-                    { label: 'Missions', data: TOP_VEHICLES.map(r => r.missions), backgroundColor: 'rgba(26,84,144,.75)', borderRadius: 4, yAxisID: 'y' },
+                    { label: 'Déplacements', data: TOP_VEHICLES.map(r => r.missions), backgroundColor: 'rgba(26,84,144,.75)', borderRadius: 4, yAxisID: 'y' },
                     { label: 'Distance (km)', data: TOP_VEHICLES.map(r => r.distance), backgroundColor: 'rgba(0,184,212,.55)', borderRadius: 4, yAxisID: 'y1' },
                 ],
             },
@@ -204,4 +215,3 @@
     document.addEventListener('livewire:updated', initChart);
 })();
 </script>
-

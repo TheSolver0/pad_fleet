@@ -3,13 +3,13 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Compte-rendu de mission</h5>
+                <h5 class="modal-title">Compte-rendu de déplacement</h5>
                 <button type="button" class="btn-close" wire:click="closeCompteRenduModal"></button>
             </div>
             <form wire:submit="saveCompteRendu">
                 <div class="modal-body">
                     <label class="form-label">Compte-rendu</label>
-                    <textarea class="form-control @error('compte_rendu') is-invalid @enderror" rows="6" wire:model="compte_rendu" placeholder="Déroulement de la mission, observations, incidents..."></textarea>
+                    <textarea class="form-control @error('compte_rendu') is-invalid @enderror" rows="6" wire:model="compte_rendu" placeholder="Déroulement du déplacement, observations, incidents..."></textarea>
                     @error('compte_rendu') <span class="invalid-feedback">{{ $message }}</span> @enderror
                 </div>
                 <div class="modal-footer">

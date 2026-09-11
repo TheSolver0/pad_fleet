@@ -9,3 +9,13 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+/* Toutes les modales restent utilisables sur petits écrans et avec zoom navigateur. */
+.modal.show .modal-dialog { max-height: calc(100dvh - 1rem); margin-top: .5rem; margin-bottom: .5rem; }
+.modal.show .modal-content { max-height: calc(100dvh - 1rem); overflow: hidden; }
+.modal.show .modal-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.modal.show .modal-footer { flex-shrink: 0; background: var(--bs-body-bg, #fff); position: sticky; bottom: 0; z-index: 2; }
+@media (max-width: 575.98px) {
+    .modal.show .modal-dialog { margin: 0; max-height: 100dvh; min-height: 100dvh; }
+    .modal.show .modal-content { border-radius: 0; max-height: 100dvh; min-height: 100dvh; }
+    .modal.show .modal-footer .btn { flex: 1 1 auto; }
+}

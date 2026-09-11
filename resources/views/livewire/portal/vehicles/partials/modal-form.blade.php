@@ -72,7 +72,7 @@
                             <label class="form-label">Statut</label>
                             <select class="form-select @error('status') is-invalid @enderror" wire:model="status">
                                 <option value="available">Disponible</option>
-                                <option value="in_use">En mission</option>
+                                <option value="in_use">En déplacement</option>
                                 <option value="repair">En réparation</option>
                                 <option value="out_of_service">Hors service</option>
                             </select>

@@ -13,10 +13,12 @@ class Demandeur extends Model
 
     public const TYPE_PERSON = 'person';
     public const TYPE_DIRECTION = 'direction';
+    public const TYPE_DEPARTMENT = 'department';
+    public const TYPE_SERVICE = 'service';
     public const TYPE_PARTICULIER = 'particulier';
 
     protected $fillable = [
-        'matricule', 'name', 'demandeur_type', 'service_id', 'person_id', 'direction_id', 'contact_phone', 'contact_email', 'notes',
+        'matricule', 'name', 'demandeur_type', 'service_id', 'person_id', 'direction_id', 'department_id', 'org_service_id', 'contact_phone', 'contact_email', 'notes',
     ];
 
     public function service(): BelongsTo
@@ -34,6 +36,16 @@ class Demandeur extends Model
         return $this->belongsTo(Direction::class);
     }
 
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function orgService(): BelongsTo
+    {
+        return $this->belongsTo(OrgService::class, 'org_service_id');
+    }
+
     public function missions(): HasMany
     {
         return $this->hasMany(Mission::class, 'demandeur_id');
@@ -43,6 +55,8 @@ class Demandeur extends Model
     {
         return match ($this->demandeur_type) {
             self::TYPE_DIRECTION => 'Direction',
+            self::TYPE_DEPARTMENT => 'Département',
+            self::TYPE_SERVICE => 'Service',
             self::TYPE_PARTICULIER => 'Particulier',
             default => 'Agent PAD',
         };

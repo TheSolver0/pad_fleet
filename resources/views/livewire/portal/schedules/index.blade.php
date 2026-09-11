@@ -1,5 +1,5 @@
 <div>
-    <p class="section-label">Déplacements véhicules — Trajets planifiés, destinations, kilométrage et documents (distinct du Planning missions)</p>
+    <p class="section-label">Déplacements véhicules — Trajets planifiés, destinations, kilométrage et documents (distinct du Déplacements)</p>
 
     <div class="activity-card mb-4">
         <div class="activity-card-header">
@@ -311,7 +311,7 @@
                                         <option value="">Sélectionner...</option>
                                         <option value="transport_personnel">Transport personnel</option>
                                         <option value="livraison">Livraison</option>
-                                        <option value="mission">Mission</option>
+                                        <option value="mission">Déplacement</option>
                                         <option value="maintenance">Maintenance</option>
                                         <option value="autre">Autre</option>
                                     </select>

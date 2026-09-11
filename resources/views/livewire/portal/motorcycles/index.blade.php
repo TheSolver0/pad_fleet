@@ -10,7 +10,7 @@
                     <select class="form-select form-select-sm" style="width: 140px;" wire:model.live="status_filter">
                         <option value="">Tous statuts</option>
                         <option value="available">Disponible</option>
-                        <option value="in_use">En mission</option>
+                        <option value="in_use">En déplacement</option>
                         <option value="repair">En réparation</option>
                         <option value="out_of_service">Hors service</option>
                     </select>

@@ -118,7 +118,7 @@
                         <th>Permis de conduire</th>
                         <th>Statut</th>
                         <th>Profil</th>
-                        <th>Missions</th>
+                        <th>Déplacements</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -185,6 +185,7 @@
         title="Affectations">
     <i class="bi bi-diagram-3"></i>
 </button>
+                                    <button type="button" class="btn btn-outline-dark" wire:click="openHistory({{ $d->id }})" title="Historique des déplacements"><i class="bi bi-clock-history"></i></button>
                                     <button type="button" class="btn btn-outline-danger" wire:click="confirmDelete({{ $d->id }})" title="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
@@ -320,7 +321,7 @@
                                     <div class="form-check mt-2">
                                         <input class="form-check-input" type="checkbox" wire:model="is_available" id="is_available">
                                         <label class="form-check-label" for="is_available">
-                                            Disponible pour les missions
+                                            Disponible pour les déplacements
                                         </label>
                                     </div>
                                 </div>
@@ -540,7 +541,7 @@
                                 <label class="form-label fw-semibold">Type *</label>
                                 <select class="form-select" wire:model.live="assign_type">
                                     <option value="vehicle">Véhicule fixe</option>
-                                    <option value="mission">Mission ponctuelle</option>
+                                    <option value="mission">Déplacement ponctuel</option>
                                 </select>
                                 @error('assign_type') <span class="text-danger small">{{ $message }}</span> @enderror
                             </div>
@@ -558,7 +559,7 @@
                             </div>
                             @else
                             <div class="col-md-3">
-                                <label class="form-label fw-semibold">Mission *</label>
+                                <label class="form-label fw-semibold">Déplacement *</label>
                                 <select class="form-select" wire:model="assign_mission_id">
                                     <option value="">Sélectionner...</option>
                                     @foreach($missions as $m)
@@ -660,7 +661,7 @@
                             <thead class="bg-light">
                                 <tr>
                                     <th>Type</th>
-                                    <th>Véhicule / Mission</th>
+                                    <th>Véhicule / Déplacement</th>
                                     <th>Statut</th>
                                     <th>Début</th>
                                     <th>Fin</th>
@@ -742,5 +743,14 @@
         </div>
     </div>
 </div>
+@endif
+@if($showHistoryModal && $historyDriver)
+<div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.45)"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+ <div class="modal-header"><h5 class="modal-title">Déplacements — {{ $historyDriver->full_name }}</h5><button class="btn-close" wire:click="$set('showHistoryModal', false)"></button></div>
+ <div class="modal-body">
+  <div class="row g-2 mb-3"><div class="col-md-2"><input type="date" class="form-control" wire:model.live="history_start"></div><div class="col-md-2"><input type="date" class="form-control" wire:model.live="history_end"></div><div class="col-md-2"><select class="form-select" wire:model.live="history_vehicle_id"><option value="">Tous véhicules</option>@foreach($vehicles as $vehicle)<option value="{{ $vehicle->id }}">{{ $vehicle->registration }}</option>@endforeach</select></div><div class="col-md-2"><select class="form-select" wire:model.live="history_travel_type"><option value="">Ville / hors ville</option>@foreach($travelTypeOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div><div class="col-md-2"><input class="form-control" placeholder="Destination" wire:model.live.debounce.300ms="history_destination"></div><div class="col-md-2"><select class="form-select" wire:model.live="history_status"><option value="">Tous statuts</option>@foreach($tripStatusOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div><div class="col-md-4"><input class="form-control" placeholder="Motif" wire:model.live.debounce.300ms="history_raison"></div></div>
+  <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Période</th><th>Véhicule</th><th>Type</th><th>Destination</th><th>Motif</th><th>Statut</th><th>KM</th></tr></thead><tbody>@forelse($historyTrips as $trip)<tr><td>{{ $trip->date_start?->format('d/m/Y') }} → {{ $trip->date_end?->format('d/m/Y') }}</td><td>{{ $trip->vehicle?->registration ?? '—' }}</td><td>{{ $travelTypeOptions[$trip->travel_type] ?? 'En ville' }}</td><td>{{ $trip->destination ?: '—' }}</td><td>{{ $trip->raison ?: '—' }}</td><td>{{ $trip->status_label }}</td><td>{{ $trip->distance_km ?? '—' }}</td></tr>@empty<tr><td colspan="7" class="text-center text-muted">Aucun déplacement pour ces filtres.</td></tr>@endforelse</tbody></table></div>
+ </div><div class="modal-footer"><button class="btn btn-secondary" wire:click="$set('showHistoryModal', false)">Fermer</button></div>
+</div></div></div>
 @endif
 </div>

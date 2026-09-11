@@ -1,5 +1,5 @@
 <div>
-    <p class="section-label">Distances entre villes — utilisées pour l'estimation automatique des missions</p>
+    <p class="section-label">Distances entre villes — utilisées pour l'estimation automatique des déplacements</p>
 
     <div class="activity-card mb-4">
         <div class="activity-card-header">

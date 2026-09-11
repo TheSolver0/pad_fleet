@@ -28,6 +28,15 @@ class Index extends Component
     public bool $showFormModal = false;
     public bool $showDeleteModal = false;
     public ?int $editingId = null;
+    public bool $showHistoryModal = false;
+    public ?int $historyDriverId = null;
+    public string $history_start = '';
+    public string $history_end = '';
+    public ?int $history_vehicle_id = null;
+    public string $history_travel_type = '';
+    public string $history_destination = '';
+    public string $history_raison = '';
+    public string $history_status = '';
 
     public string $matricule = '';
     public string $first_name = '';
@@ -373,6 +382,14 @@ private function resetAssignmentForm(): void
     $this->assign_notes        = '';
 }
 
+public function openHistory(int $driverId): void
+{
+    $this->historyDriverId = $driverId;
+    $this->history_start = '';
+    $this->history_end = '';
+    $this->showHistoryModal = true;
+}
+
     public function render(): View
     {
         $query = Driver::query()->with(['direction:id,name,code', 'department:id,name', 'orgService:id,name', 'resourcePerson:id,name', 'drivingLicenses', 'activeAssignment.vehicle'])->withCount('missions');
@@ -434,6 +451,19 @@ private function resetAssignmentForm(): void
             ? \App\Models\OrgService::where('department_id', $this->department_id)->orderBy('name')->get(['id', 'name', 'department_id'])
             : collect();
         $persons = Person::orderBy('name')->get(['id', 'name']);
+        $historyDriver = $this->historyDriverId ? Driver::find($this->historyDriverId) : null;
+        $historyTrips = collect();
+        if ($historyDriver) {
+            $historyQuery = $historyDriver->deplacements()->with('vehicle')->orderByDesc('date_start');
+            if ($this->history_start !== '') $historyQuery->whereDate('date_start', '>=', $this->history_start);
+            if ($this->history_end !== '') $historyQuery->whereDate('date_start', '<=', $this->history_end);
+            if ($this->history_vehicle_id) $historyQuery->where('vehicle_id', $this->history_vehicle_id);
+            if ($this->history_travel_type !== '') $historyQuery->where('travel_type', $this->history_travel_type);
+            if ($this->history_destination !== '') $historyQuery->where('destination', 'like', '%'.$this->history_destination.'%');
+            if ($this->history_raison !== '') $historyQuery->where('raison', 'like', '%'.$this->history_raison.'%');
+            if ($this->history_status !== '') $historyQuery->where('status', $this->history_status);
+            $historyTrips = $historyQuery->get();
+        }
         
         // Statistiques
         $stats = [
@@ -463,6 +493,10 @@ private function resetAssignmentForm(): void
     ? \App\Models\Driver::with(['assignments.vehicle', 'assignments.mission', 'assignments.createdBy', 'assignments.updatedBy'])
         ->find($this->assignmentDriverId)
     : null,
+            'historyDriver' => $historyDriver,
+            'historyTrips' => $historyTrips,
+            'travelTypeOptions' => \App\Models\Mission::travelTypeOptions(),
+            'tripStatusOptions' => \App\Models\Mission::statusOptions(),
         ]);
     }
 }

@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content" style="overflow-y: scroll">
             <div class="modal-header">
-                <h5 class="modal-title">{{ $editingId ? 'Modifier la mission' : 'Nouvelle réservation' }}</h5>
+                <h5 class="modal-title">{{ $editingId ? 'Modifier le déplacement' : 'Nouveau déplacement' }}</h5>
                 <button type="button" class="btn-close" wire:click="$set('showFormModal', false)"></button>
             </div>
             <form wire:submit="saveMission" novalidate>
@@ -20,6 +20,18 @@
                         </div>
                     @endif
                     <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Type de déplacement <span class="text-danger">*</span></label>
+                            <select class="form-select @error('travel_type') is-invalid @enderror" wire:model="travel_type">
+                                @foreach($travelTypeOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                            </select>
+                            @error('travel_type') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">N° ordre de mission du chauffeur</label>
+                            <input type="text" class="form-control @error('mission_order_number') is-invalid @enderror" wire:model="mission_order_number" maxlength="100">
+                            @error('mission_order_number') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label">Véhicule <span class="text-danger">*</span></label>
                             <select class="form-select @error('vehicle_id') is-invalid @enderror" wire:model="vehicle_id">
@@ -238,7 +250,7 @@
                                                 <select class="form-select form-select-sm"
                                                     wire:model="form_doc_rows.{{ $i }}.type">
                                                     <option value="ordre_mission">Ordre de mission</option>
-                                                    <option value="rapport">Rapport de mission</option>
+                                                    <option value="rapport">Rapport de déplacement</option>
                                                     <option value="facture">Facture</option>
                                                     <option value="recu">Reçu</option>
                                                     <option value="autre">Autre document</option>

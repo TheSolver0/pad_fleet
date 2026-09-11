@@ -55,6 +55,12 @@ class Driver extends Model
         return $this->hasMany(Mission::class);
     }
 
+    /** Nom métier canonique; la relation historique reste disponible pour compatibilité. */
+    public function deplacements(): HasMany
+    {
+        return $this->missions();
+    }
+
     public function drivingLicenses(): HasMany
     {
         return $this->hasMany(DrivingLicense::class);

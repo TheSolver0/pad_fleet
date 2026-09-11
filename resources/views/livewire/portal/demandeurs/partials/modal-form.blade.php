@@ -23,6 +23,8 @@
                             <select class="form-select @error('demandeur_type') is-invalid @enderror" wire:model.live="demandeur_type">
                                 <option value="person">Agent PAD</option>
                                 <option value="direction">Direction</option>
+                                <option value="department">Département</option>
+                                <option value="service">Service</option>
                                 <option value="particulier">Particulier (personne externe)</option>
                             </select>
                             @error('demandeur_type') <span class="invalid-feedback">{{ $message }}</span> @enderror
@@ -49,6 +51,10 @@
                                 </select>
                                 @error('direction_id') <span class="invalid-feedback">{{ $message }}</span> @enderror
                             </div>
+                        @elseif($demandeur_type === 'department')
+                            <div class="col-md-6"><label class="form-label">Département lié <span class="text-danger">*</span></label><select class="form-select" wire:model="department_id"><option value="">—</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select>@error('department_id')<span class="text-danger small">{{ $message }}</span>@enderror</div>
+                        @elseif($demandeur_type === 'service')
+                            <div class="col-md-6"><label class="form-label">Service lié <span class="text-danger">*</span></label><select class="form-select" wire:model="org_service_id"><option value="">—</option>@foreach($orgServices as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select>@error('org_service_id')<span class="text-danger small">{{ $message }}</span>@enderror</div>
                         @else
                             <div class="col-md-6">
                                 <p class="small text-muted mb-0 mt-4">Personne externe au PAD — renseignez simplement son nom et ses coordonnées ci-dessous.</p>

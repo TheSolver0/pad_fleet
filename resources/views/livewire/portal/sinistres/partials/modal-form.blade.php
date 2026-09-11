@@ -40,7 +40,7 @@
                                 @enderror
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Mission (optionnel)</label>
+                                <label class="form-label">Déplacement (optionnel)</label>
                                 <select class="form-select" wire:model="mission_id">
                                     <option value="">—</option>
                                     @foreach ($missions as $m)

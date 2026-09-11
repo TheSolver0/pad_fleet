@@ -212,7 +212,7 @@
     <div class="db-sec"><i class="bi bi-clipboard-data"></i> Situation du Parc</div>
     <div class="activity-card mb-3" style="margin-top:0">
         <div class="activity-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span class="small text-muted">Disponible / en mission / en réparation / hors service — véhicules et motos</span>
+            <span class="small text-muted">Disponible / en déplacement / en réparation / hors service — véhicules et motos</span>
             <div class="module-toolbar-actions">
                 <a class="btn btn-sm btn-outline-success" href="{{ route('reports.fleet-situation.export.excel') }}">
                     <i class="bi bi-file-earmark-excel me-1"></i> Excel
@@ -228,7 +228,7 @@
                     <tr>
                         <th>Catégorie</th>
                         <th class="text-center">Disponible</th>
-                        <th class="text-center">En mission</th>
+                        <th class="text-center">En déplacement</th>
                         <th class="text-center">En réparation</th>
                         <th class="text-center">Hors service</th>
                         <th class="text-center">Total</th>
@@ -284,7 +284,7 @@
         <div class="db-kpi c-indigo">
             <div class="db-kpi-inner">
                 <div>
-                    <div class="db-kpi-lbl">En mission</div>
+                    <div class="db-kpi-lbl">En déplacement</div>
                     <div class="db-kpi-val indigo">{{ number_format($kpis['in_use']) }}</div>
                     <div class="db-kpi-sub">Actuellement utilisés</div>
                 </div>
@@ -308,7 +308,7 @@
         <div class="db-kpi c-indigo">
             <div class="db-kpi-inner">
                 <div>
-                    <div class="db-kpi-lbl">Missions</div>
+                    <div class="db-kpi-lbl">Déplacements</div>
                     <div class="db-kpi-val indigo">{{ number_format($kpis['missions_this_month']) }}</div>
                     <div class="db-kpi-sub">Total général</div>
                 </div>
@@ -330,7 +330,7 @@
                 <div>
                     <div class="db-kpi-lbl">Km parcourus</div>
                     <div class="db-kpi-val slate">{{ number_format($quickStats['km_this_month']) }}</div>
-                    <div class="db-kpi-sub">Total missions</div>
+                    <div class="db-kpi-sub">Total déplacements</div>
                 </div>
                 <div class="db-kpi-ico slate"><i class="bi bi-speedometer2"></i></div>
             </div>
@@ -496,7 +496,7 @@
         <div class="db-kpi c-indigo">
             <div class="db-kpi-inner">
                 <div>
-                    <div class="db-kpi-lbl">En mission</div>
+                    <div class="db-kpi-lbl">En déplacement</div>
                     <div class="db-kpi-val indigo">{{ number_format($motoKpis['in_use']) }}</div>
                     <div class="db-kpi-sub">Actuellement utilisées</div>
                 </div>
@@ -531,7 +531,7 @@
             </div>
         </div>
         <div class="db-card">
-            <div class="db-card-head"><i class="bi bi-calendar3-range" style="color:#6366f1"></i>Missions / mois</div>
+            <div class="db-card-head"><i class="bi bi-calendar3-range" style="color:#6366f1"></i>Déplacements / mois</div>
             <div class="db-card-body" style="height:195px;position:relative">
                 <canvas id="chartMissions"></canvas>
             </div>
@@ -597,7 +597,7 @@
                     <table class="db-tbl" id="tableDrivers">
                         <thead><tr>
                             <th>Chauffeur</th>
-                            <th style="text-align:right">Missions</th>
+                            <th style="text-align:right">Déplacements</th>
                             <th style="text-align:right">Km total</th>
                             <th style="text-align:right">Km moy.</th>
                             <th style="text-align:right">Durée moy.</th>
@@ -619,7 +619,7 @@
                     <table class="db-tbl" id="tableVehicles">
                         <thead><tr>
                             <th>Véhicule</th>
-                            <th style="text-align:right">Missions</th>
+                            <th style="text-align:right">Déplacements</th>
                             <th style="text-align:right">Km total</th>
                             <th style="text-align:right">Km moy.</th>
                             <th style="text-align:right">Durée moy.</th>
@@ -774,7 +774,7 @@
             data: {
                 labels: rows.map(r => r.name),
                 datasets: [
-                    { label: 'Missions', data: rows.map(r => r.missions_count), backgroundColor: c1, borderRadius: 4, yAxisID: 'y' },
+                    { label: 'Déplacements', data: rows.map(r => r.missions_count), backgroundColor: c1, borderRadius: 4, yAxisID: 'y' },
                     { label: 'Km',       data: rows.map(r => r.total_km),       backgroundColor: c2, borderRadius: 4, yAxisID: 'y1' },
                 ],
             },
@@ -793,7 +793,7 @@
         const tbody = document.querySelector(`#${tableId} tbody`);
         if (!tbody) return;
         if (!rows.length) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:.6rem;font-size:.78rem">Aucune mission sur cette période</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:.6rem;font-size:.78rem">Aucun déplacement sur cette période</td></tr>`;
             return;
         }
         const maxM = Math.max(...rows.map(r => r.missions_count), 1);
@@ -837,7 +837,7 @@
 
         make('chartMissions', {
             type: 'line',
-            data: { labels: DATA.missions.labels, datasets: [{ label: 'Missions', data: DATA.missions.values, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.1)', fill: true, tension: 0.4, pointRadius: 3 }] },
+            data: { labels: DATA.missions.labels, datasets: [{ label: 'Déplacements', data: DATA.missions.values, borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.1)', fill: true, tension: 0.4, pointRadius: 3 }] },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 10 } } }, x: { ticks: { font: { size: 10 } } } } },
         });
 

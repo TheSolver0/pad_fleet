@@ -25,7 +25,7 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Modèle <span class="text-danger">*</span></label>
+                            <label class="form-label">Modèle <span class="text-muted">(optionnel)</span></label>
                             <select class="form-select @error('vehicle_model_id') is-invalid @enderror" wire:model="vehicle_model_id">
                                 <option value="">— Choisir un modèle —</option>
                                 @foreach($vehicleModelsForBrand as $vm)
@@ -63,7 +63,7 @@
                             <label class="form-label">Statut</label>
                             <select class="form-select @error('status') is-invalid @enderror" wire:model="status">
                                 <option value="available">Disponible</option>
-                                <option value="in_use">En mission</option>
+                                <option value="in_use">En déplacement</option>
                                 <option value="repair">En réparation</option>
                                 <option value="out_of_service">Hors service</option>
                             </select>
@@ -79,6 +79,22 @@
                             </select>
                         </div>
                         {{-- Ligne 5 : Affectation --}}
+                        <div class="col-md-6">
+                            <label class="form-label">Chauffeur affecté à la moto</label>
+                            <select class="form-select" wire:model="assigned_driver_id"><option value="">— Aucun —</option>@foreach($drivers as $driver)<option value="{{ $driver->id }}">{{ $driver->full_name }}</option>@endforeach</select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Direction affectataire</label>
+                            <select class="form-select" wire:model="assigned_direction_id"><option value="">— Aucune —</option>@foreach($directions as $direction)<option value="{{ $direction->id }}">{{ $direction->name }}</option>@endforeach</select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Département affectataire</label>
+                            <select class="form-select" wire:model="assigned_department_id"><option value="">— Aucun —</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service affectataire</label>
+                            <select class="form-select" wire:model="assigned_org_service_id"><option value="">— Aucun —</option>@foreach($orgServices as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select>
+                        </div>
                         <div class="col-md-4">
                             <label class="form-label">Assigné à</label>
                             <div class="input-group">

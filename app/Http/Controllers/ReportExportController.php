@@ -66,6 +66,13 @@ class ReportExportController extends Controller
         $driverId = (int) $request->query('driver_id', 0);
         $directionId = (int) $request->query('direction_id', 0);
         $status = trim((string) $request->query('status', ''));
+        $vehicleId = (int) $request->query('vehicle_id', 0);
+        $departmentId = (int) $request->query('department_id', 0);
+        $orgServiceId = (int) $request->query('org_service_id', 0);
+        $demandeurId = (int) $request->query('demandeur_id', 0);
+        $travelType = trim((string) $request->query('travel_type', ''));
+        $destination = trim((string) $request->query('destination', ''));
+        $raison = trim((string) $request->query('raison', ''));
 
         $query = Mission::query()
             ->whereBetween('date_start', [$start, $end])
@@ -77,6 +84,13 @@ class ReportExportController extends Controller
         if ($directionId > 0) {
             $query->whereHas('demandeur', fn ($q) => $q->where('direction_id', $directionId));
         }
+        if ($vehicleId > 0) $query->where('vehicle_id', $vehicleId);
+        if ($departmentId > 0) $query->whereHas('demandeur', fn ($q) => $q->where('department_id', $departmentId));
+        if ($orgServiceId > 0) $query->whereHas('demandeur', fn ($q) => $q->where('org_service_id', $orgServiceId));
+        if ($demandeurId > 0) $query->where('demandeur_id', $demandeurId);
+        if (in_array($travelType, [Mission::TYPE_CITY, Mission::TYPE_OUT_OF_CITY], true)) $query->where('travel_type', $travelType);
+        if ($destination !== '') $query->where('destination', 'like', '%'.$destination.'%');
+        if ($raison !== '') $query->where('raison', 'like', '%'.$raison.'%');
         if ($status !== '') {
             if ($status === Mission::STATUS_PROGRAMMED) {
                 $query->whereIn('status', [Mission::STATUS_PROGRAMMED, Mission::STATUS_APPROVED]);
@@ -93,6 +107,9 @@ class ReportExportController extends Controller
             trim(($m->driver?->first_name ?? '') . ' ' . ($m->driver?->last_name ?? '')) ?: 'Non affecté',
             $m->demandeur?->direction?->name ?? 'Non renseignée',
             $m->destination ?? '-',
+            Mission::travelTypeOptions()[$m->travel_type] ?? '-',
+            $m->mission_order_number ?? '-',
+            $m->raison ?? '-',
             (int) ($m->distance_km ?? 0),
             $m->status_label,
         ])->all();
@@ -654,7 +671,7 @@ class ReportExportController extends Controller
         [$rows, $stats, $startDate, $endDate] = $this->getMissionAnalyticsData($request);
 
         return Excel::download(
-            new TableExport(['Date départ', 'Date retour', 'Chauffeur', 'Direction', 'Destination', 'Distance (km)', 'Statut'], $rows, 'Analyses des déplacements'),
+            new TableExport(['Date départ', 'Date retour', 'Chauffeur', 'Direction', 'Destination', 'Type', 'N° OM', 'Motif', 'Distance (km)', 'Statut'], $rows, 'Analyses des déplacements'),
             "rapport-analyses-deplacements-{$startDate}-{$endDate}.xlsx"
         );
     }
@@ -664,7 +681,7 @@ class ReportExportController extends Controller
         [$rows, $stats, $startDate, $endDate] = $this->getMissionAnalyticsData($request);
 
         $title = 'Analyses des déplacements';
-        $headers = ['Date départ', 'Date retour', 'Chauffeur', 'Direction', 'Destination', 'Distance (km)', 'Statut'];
+        $headers = ['Date départ', 'Date retour', 'Chauffeur', 'Direction', 'Destination', 'Type', 'N° OM', 'Motif', 'Distance (km)', 'Statut'];
         $pdf = Pdf::loadView('pdf.table-report', [
             'title' => $title,
             'start_date' => $startDate,

@@ -36,6 +36,27 @@ class MissionWorkflowTest extends FeatureTestCase
         $this->assertSame(450, $mission->distance_km);
     }
 
+    public function test_deplacement_keeps_business_type_and_order_number(): void
+    {
+        $vehicle = FleetTestData::vehicle();
+        $demandeur = FleetTestData::demandeur();
+
+        Livewire::test(MissionsIndex::class)
+            ->set('vehicle_id', $vehicle->id)
+            ->set('demandeur_id', $demandeur->id)
+            ->set('date_start', '2026-09-15')
+            ->set('date_end', '2026-09-16')
+            ->set('travel_type', Mission::TYPE_OUT_OF_CITY)
+            ->set('mission_order_number', 'OM-2026-0042')
+            ->call('saveMission')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('missions', [
+            'travel_type' => Mission::TYPE_OUT_OF_CITY,
+            'mission_order_number' => 'OM-2026-0042',
+        ]);
+    }
+
     public function test_mission_approval_workflow(): void
     {
         $vehicle = FleetTestData::vehicle();

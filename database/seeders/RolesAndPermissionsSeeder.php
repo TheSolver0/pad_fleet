@@ -166,6 +166,8 @@ class RolesAndPermissionsSeeder extends Seeder
             $permissions['consultation-missions'],
             $permissions['comptes-rendus'],
             $permissions['gestion-chauffeurs-bureau'],
+            $permissions['rapports-flotte'],
+            $permissions['exports-massifs'],
         ]);
 
         // Chef Département (ex Directeur / Chef Service)

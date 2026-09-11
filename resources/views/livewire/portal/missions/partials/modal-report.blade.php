@@ -20,7 +20,7 @@
                             @error('report_end_date') <span class="invalid-feedback">{{ $message }}</span> @enderror
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Statut des missions</label>
+                            <label class="form-label">Statut des déplacements</label>
                             <select class="form-select" wire:model="report_status">
                                 <option value="">Tous les statuts</option>
                                 <option value="pending">En attente</option>
@@ -44,8 +44,8 @@
                     <div class="mt-3 p-3 bg-light rounded">
                         <h6 class="mb-2">Informations incluses dans le rapport :</h6>
                         <ul class="mb-0 small">
-                            <li>ID Mission</li>
-                            <li>Statut de la mission</li>
+                            <li>ID Déplacement</li>
+                            <li>Statut du déplacement</li>
                             <li>Demandeur et service/direction</li>
                             <li>Chauffeur assigné</li>
                             <li>Véhicule utilisé</li>

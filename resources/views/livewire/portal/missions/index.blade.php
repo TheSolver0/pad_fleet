@@ -1,10 +1,10 @@
 <div>
-    <p class="section-label">Planning missions — Réservations véhicules, KM départ/retour, workflow approbation</p>
+    <p class="section-label">Déplacements — Réservations véhicules, KM départ/retour, workflow approbation</p>
 
     <div class="activity-card mb-4">
         <div class="activity-card-header">
             <div class="module-toolbar">
-                <span class="module-toolbar-title">Missions</span>
+                <span class="module-toolbar-title">Déplacements</span>
                 <div class="module-toolbar-filters">
                     <div class="btn-group btn-group-sm">
                         <button type="button" class="btn {{ $view_mode === 'list' ? 'btn-primary' : 'btn-outline-primary' }}" wire:click="$set('view_mode', 'list')">
@@ -38,7 +38,7 @@
                     @endif
                 </div>
                 <div class="module-toolbar-actions">
-                    <a href="{{ route('missions.analytics') }}" class="btn btn-sm btn-outline-primary me-2">
+                    <a href="{{ route('deplacements.analytics') }}" class="btn btn-sm btn-outline-primary me-2">
                         <i class="bi bi-graph-up me-1"></i> Synthèse
                     </a>
                     <button type="button" class="btn btn-sm btn-info me-2" wire:click="openReportModal">
@@ -46,7 +46,7 @@
                     </button>
                     @can('planning-missions')
                     <button type="button" class="btn btn-sm btn-primary" wire:click="openCreate">
-                        <i class="bi bi-plus-lg me-1"></i> Nouvelle réservation
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau déplacement
                     </button>
                     @endcan
                 </div>
@@ -100,6 +100,7 @@
                                     <span class="badge {{ $badge }}">{{ $m->status_label }}</span>
                                 </td>
                                 <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-dark" wire:click="openView({{ $m->id }})" title="Détail complet"><i class="bi bi-eye"></i></button>
                                     @can('planning-missions')
                                     <button type="button" class="btn btn-sm btn-outline-primary" wire:click="openEdit({{ $m->id }})"><i class="bi bi-pencil"></i></button>
                                     @if($m->status === 'pending')
@@ -107,7 +108,7 @@
                                     @endif
                                     @endcan
                                     @can('comptes-rendus')
-                                    <button type="button" class="btn btn-sm btn-outline-info" wire:click="openCompteRenduModal({{ $m->id }})" title="Compte-rendu de mission">
+                                    <button type="button" class="btn btn-sm btn-outline-info" wire:click="openCompteRenduModal({{ $m->id }})" title="Compte-rendu de déplacement">
                                         <i class="bi bi-journal-text"></i>
                                         @if($m->compte_rendu)<span class="badge bg-success ms-1">✓</span>@endif
                                     </button>
@@ -125,10 +126,10 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary" wire:click="markProgrammed({{ $m->id }})">Reprogrammer</button>
                                     @endif
                                     <div class="btn-group" role="group">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openPhotoModal({{ $m->id }}, 'before')" title="Photos avant mission">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openPhotoModal({{ $m->id }}, 'before')" title="Photos avant déplacement">
                                             <i class="bi bi-camera"></i>
                                         </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openPhotoModal({{ $m->id }}, 'after')" title="Photos après mission">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openPhotoModal({{ $m->id }}, 'after')" title="Photos après déplacement">
                                             <i class="bi bi-camera-fill"></i>
                                         </button>
                                         <button type="button" class="btn btn-sm btn-outline-info" wire:click="openDocumentModal({{ $m->id }})" title="Documents">
@@ -148,7 +149,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center text-muted py-4">Aucune mission.</td>
+                                <td colspan="9" class="text-center text-muted py-4">Aucun déplacement.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -178,7 +179,7 @@
                                 </div>
                             @endforeach
                             @if($this->calendarMissions->isEmpty())
-                                <p class="text-muted mb-0">Aucune mission sur cette période.</p>
+                                <p class="text-muted mb-0">Aucun déplacement sur cette période.</p>
                             @endif
                         </div>
                     </div>
@@ -205,4 +206,5 @@
     @include('livewire.portal.missions.partials.modal-documents')
     @include('livewire.portal.missions.partials.modal-report')
     @include('livewire.portal.missions.partials.modal-compte-rendu')
+    @include('livewire.portal.missions.partials.modal-view')
 </div>

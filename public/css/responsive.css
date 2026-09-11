@@ -405,3 +405,8 @@
         display: none; /* Cache les numéros intermédiaires sur tout petit écran */
     }
 }
+/* Garde les actions visibles et le contenu défilable dans toutes les modales. */
+.modal.show .modal-dialog { max-height: calc(100dvh - 1rem); margin-top: .5rem; margin-bottom: .5rem; }
+.modal.show .modal-content { max-height: calc(100dvh - 1rem); overflow: hidden; }
+.modal.show .modal-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.modal.show .modal-footer { flex-shrink: 0; background: #fff; position: sticky; bottom: 0; z-index: 2; }

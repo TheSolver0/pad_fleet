@@ -48,6 +48,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/vehicles/control-sheets', \App\Livewire\Portal\Vehicles\ControlSheets::class)->name('vehicles.control-sheets');
     Route::get('/vehicles/control-sheets/{id}/pdf', \App\Http\Controllers\VehicleControlSheetPdfController::class)->name('vehicles.control-sheets.pdf');
     Route::get('/assureurs', \App\Livewire\Portal\Assureurs\Index::class)->name('assureurs.index');
+    Route::get('/deplacements', \App\Livewire\Portal\Missions\Index::class)->name('deplacements.index');
+    Route::get('/deplacements/statistiques', \App\Livewire\Portal\Missions\Analytics::class)->name('deplacements.analytics');
     Route::get('/planning', \App\Livewire\Portal\Missions\Index::class)->name('missions.index');
     Route::get('/planning/analytics', \App\Livewire\Portal\Missions\Analytics::class)->name('missions.analytics');
     Route::get('/planning/synthese', \App\Livewire\Portal\Missions\Analytics::class)->name('missions.synthesis');

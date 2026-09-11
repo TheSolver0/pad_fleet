@@ -44,7 +44,7 @@
                 <div class="col-md-3">
                     <div class="kpi-card h-100">
                         <div class="kpi-card-header">
-                            <span class="kpi-card-label">Missions terminées</span>
+                            <span class="kpi-card-label">Déplacements terminés</span>
                             <span class="kpi-card-icon dispo"><i class="bi bi-calendar-check"></i></span>
                         </div>
                         <div class="kpi-card-value">{{ $stats['missions_count'] }}</div>
@@ -138,12 +138,12 @@
                     </a>
                     <a class="btn btn-sm btn-outline-success"
                        href="{{ route('reports.missions.export.excel', ['start_date' => $start_date, 'end_date' => $end_date]) }}">
-                        <i class="bi bi-file-earmark-excel me-1"></i> Missions/déplacements (Excel)
+                        <i class="bi bi-file-earmark-excel me-1"></i> Déplacements (Excel)
                     </a>
                     <a class="btn btn-sm btn-outline-secondary"
                        href="{{ route('reports.missions.export.pdf', ['start_date' => $start_date, 'end_date' => $end_date]) }}"
                        target="_blank">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> Missions/déplacements (PDF)
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Déplacements (PDF)
                     </a>
                     <a class="btn btn-sm btn-outline-success"
                        href="{{ route('reports.sinistres.export.excel', ['start_date' => $start_date, 'end_date' => $end_date]) }}">

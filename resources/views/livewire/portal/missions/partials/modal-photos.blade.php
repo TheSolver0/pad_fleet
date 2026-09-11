@@ -4,7 +4,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">
-                    Photos {{ $photo_type === 'before' ? 'avant' : 'après' }} mission
+                    Photos {{ $photo_type === 'before' ? 'avant' : 'après' }} déplacement
                 </h5>
                 <button type="button" class="btn-close" wire:click="$set('showPhotoModal', false)"></button>
             </div>
@@ -38,7 +38,7 @@
                     @else
                         <div class="alert alert-info">
                             <i class="bi bi-info-circle me-2"></i>
-                            Aucune photo {{ $photo_type === 'before' ? 'avant' : 'après' }} mission pour le moment.
+                            Aucune photo {{ $photo_type === 'before' ? 'avant' : 'après' }} déplacement pour le moment.
                         </div>
                     @endif
 

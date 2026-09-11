@@ -1,5 +1,5 @@
 <div>
-    <p class="section-label">Fiche de contrôle véhicule — Avant et après mission</p>
+    <p class="section-label">Fiche de contrôle véhicule — Avant et après déplacement</p>
 
     <div class="activity-card mb-4">
         <div class="activity-card-header">
@@ -124,19 +124,10 @@
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">Mission liée (optionnel)</label>
+                                <label class="form-label">Déplacement lié (optionnel)</label>
                                 <div wire:ignore x-data="searchSelect({
                                         options: [@foreach($missions as $m){value:'{{ $m->id }}', label:@js('#'.$m->id.' — '.Str::limit($m->destination, 30))},@endforeach],
                                         selected: @entangle('mission_id'),
-                                    })">
-                                    @include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher une mission…'])
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">Déplacement lié (optionnel)</label>
-                                <div wire:ignore x-data="searchSelect({
-                                        options: [@foreach($schedules as $sch){value:'{{ $sch->id }}', label:@js('#'.$sch->id.' — '.Str::limit($sch->destination, 30))},@endforeach],
-                                        selected: @entangle('vehicle_schedule_id'),
                                     })">
                                     @include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher un déplacement…'])
                                 </div>
@@ -348,7 +339,7 @@
                     <div class="row g-3 mb-4">
                         @php $before = $sheetForPhotos->photos->where('type','before'); $after = $sheetForPhotos->photos->where('type','after'); @endphp
                         <div class="col-md-6">
-                            <h6 class="text-muted fw-bold"><i class="bi bi-clock me-1"></i>Avant mission ({{ $before->count() }})</h6>
+                            <h6 class="text-muted fw-bold"><i class="bi bi-clock me-1"></i>Avant déplacement ({{ $before->count() }})</h6>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach($before as $p)
                                 <div class="position-relative" style="width:130px">
@@ -364,7 +355,7 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <h6 class="text-muted fw-bold"><i class="bi bi-check-circle me-1"></i>Après mission ({{ $after->count() }})</h6>
+                            <h6 class="text-muted fw-bold"><i class="bi bi-check-circle me-1"></i>Après déplacement ({{ $after->count() }})</h6>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach($after as $p)
                                 <div class="position-relative" style="width:130px">
@@ -385,12 +376,12 @@
                     <form wire:submit="savePhotos">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold"><i class="bi bi-clock me-1 text-warning"></i>Photos AVANT mission</label>
+                                <label class="form-label fw-semibold"><i class="bi bi-clock me-1 text-warning"></i>Photos AVANT déplacement</label>
                                 <input type="file" class="form-control" wire:model="before_photos" multiple accept="image/*">
                                 <div class="form-text">Max 8 Mo / photo</div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold"><i class="bi bi-check-circle me-1 text-success"></i>Photos APRÈS mission</label>
+                                <label class="form-label fw-semibold"><i class="bi bi-check-circle me-1 text-success"></i>Photos APRÈS déplacement</label>
                                 <input type="file" class="form-control" wire:model="after_photos" multiple accept="image/*">
                                 <div class="form-text">Max 8 Mo / photo</div>
                             </div>

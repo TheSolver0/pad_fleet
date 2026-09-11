@@ -132,7 +132,7 @@
 <div class="row g-3 mt-1">
     @if($beforeP->count())
     <div class="col-md-6">
-        <h6 class="fw-bold text-muted"><i class="bi bi-clock me-1"></i>Avant mission</h6>
+        <h6 class="fw-bold text-muted"><i class="bi bi-clock me-1"></i>Avant déplacement</h6>
         <div class="d-flex flex-wrap gap-2">
             @foreach($beforeP as $p)
             <a href="{{ $p->url }}" target="_blank">
@@ -144,7 +144,7 @@
     @endif
     @if($afterP->count())
     <div class="col-md-6">
-        <h6 class="fw-bold text-muted"><i class="bi bi-check-circle me-1"></i>Après mission</h6>
+        <h6 class="fw-bold text-muted"><i class="bi bi-check-circle me-1"></i>Après déplacement</h6>
         <div class="d-flex flex-wrap gap-2">
             @foreach($afterP as $p)
             <a href="{{ $p->url }}" target="_blank">

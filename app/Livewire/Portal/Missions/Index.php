@@ -25,6 +25,7 @@ class Index extends Component
     public string $view_mode = 'list'; // list | calendar
     public string $search = '';
     public string $status_filter = '';
+    public string $travel_type_filter = '';
     public string $month_calendar = '';
     public string $filter_start = '';
     public string $filter_end = '';
@@ -33,6 +34,8 @@ class Index extends Component
     public bool $showDeleteModal = false;
     public bool $showApproveModal = false;
     public ?int $editingId = null;
+    public ?int $viewingId = null;
+    public bool $showViewModal = false;
 
     public ?int $vehicle_id = null;
     public ?int $driver_id = null;
@@ -44,6 +47,8 @@ class Index extends Component
     public string $destination = '';
     public string $raison = '';
     public string $notes = '';
+    public string $travel_type = Mission::TYPE_CITY;
+    public string $mission_order_number = '';
     public array $technician_ids = [];
     public bool $create_technician = false;
     public string $new_technician_name = '';
@@ -128,6 +133,8 @@ class Index extends Component
             'destination' => 'nullable|string|max:255',
             'raison' => 'nullable|string|max:300',
             'notes' => 'nullable|string',
+            'travel_type' => 'required|in:city,out_of_city',
+            'mission_order_number' => 'nullable|string|max:100',
             'technician_ids.*' => 'nullable|exists:mechanics,id',
             'new_technician_name' => 'required_if:create_technician,true|string|max:200',
             'new_demandeur_name' => 'required_if:create_demandeur,true|string|max:200',
@@ -179,6 +186,8 @@ class Index extends Component
         $this->destination = $m->destination ?? '';
         $this->raison = $m->raison ?? '';
         $this->notes = $m->notes ?? '';
+        $this->travel_type = $m->travel_type ?: Mission::TYPE_CITY;
+        $this->mission_order_number = $m->mission_order_number ?? '';
         $this->city_id = $m->city_id;
         $this->estimated_distance_km = $m->estimated_distance_km !== null ? (string) $m->estimated_distance_km : '';
         $this->technician_ids = $m->technicians()->pluck('mechanics.id')->map(fn ($id) => (string) $id)->all();
@@ -239,6 +248,8 @@ class Index extends Component
             'city_id' => $this->city_id ?: null,
             'estimated_distance_km' => $this->estimated_distance_km !== '' ? (int) $this->estimated_distance_km : null,
             'notes' => $this->notes ?: null,
+            'travel_type' => $this->travel_type,
+            'mission_order_number' => $this->mission_order_number ?: null,
         ];
         if ($this->editingId) {
             $mission = Mission::findOrFail($this->editingId);
@@ -388,6 +399,8 @@ class Index extends Component
         $this->destination = '';
         $this->raison = '';
         $this->notes = '';
+        $this->travel_type = Mission::TYPE_CITY;
+        $this->mission_order_number = '';
         $this->technician_ids = [];
         $this->create_technician = false;
         $this->new_technician_name = '';
@@ -535,6 +548,12 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function openView(int $id): void
+    {
+        $this->viewingId = $id;
+        $this->showViewModal = true;
+    }
+
     public function openReportModal(): void
     {
         $this->report_start_date = now()->startOfMonth()->format('Y-m-d');
@@ -594,6 +613,9 @@ class Index extends Component
                 $query->where('status', $this->status_filter);
             }
         }
+        if ($this->travel_type_filter !== '') {
+            $query->where('travel_type', $this->travel_type_filter);
+        }
         if ($this->filter_start !== '') {
             $query->where('date_start', '>=', $this->filter_start . ' 00:00:00');
         }
@@ -614,6 +636,9 @@ class Index extends Component
         $technicians = Mechanic::where('is_active', true)->orderBy('last_name')->get(['id', 'first_name', 'last_name']);
         $cities = \App\Models\City::active()->orderBy('name')->get(['id', 'name', 'region']);
         $regions = Region::orderBy('name')->get(['id', 'name']);
+        $viewingMission = $this->viewingId
+            ? Mission::with(['vehicle.vehicleModel.brand', 'driver', 'demandeur.direction', 'demandeur.department', 'demandeur.orgService', 'city', 'documents', 'photos', 'controlSheets', 'approvedByUser', 'compteRenduByUser'])->find($this->viewingId)
+            : null;
 
         return view('livewire.portal.missions.index', [
             'missions' => $missions,
@@ -623,6 +648,8 @@ class Index extends Component
             'technicians' => $technicians,
             'cities' => $cities,
             'regions' => $regions,
-        ])->layout('layouts.app', ['title' => 'Planning missions']);
+            'viewingMission' => $viewingMission,
+            'travelTypeOptions' => Mission::travelTypeOptions(),
+        ])->layout('layouts.app', ['title' => 'Déplacements']);
     }
 }
