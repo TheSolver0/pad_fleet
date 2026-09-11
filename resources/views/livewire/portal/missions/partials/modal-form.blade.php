@@ -104,8 +104,21 @@
                                                 <label class="btn btn-outline-secondary" for="ndt_particulier">Particulier</label>
                                                 <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_person" value="person" wire:model="new_demandeur_type">
                                                 <label class="btn btn-outline-secondary" for="ndt_person">Agent PAD</label>
+                                                <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_direction" value="direction" wire:model="new_demandeur_type">
+                                                <label class="btn btn-outline-secondary" for="ndt_direction">Direction PAD</label>
+                                                <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_department" value="department" wire:model="new_demandeur_type">
+                                                <label class="btn btn-outline-secondary" for="ndt_department">Département</label>
+                                                <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_service" value="service" wire:model="new_demandeur_type">
+                                                <label class="btn btn-outline-secondary" for="ndt_service">Service</label>
                                             </div>
                                         </div>
+                                        @if($new_demandeur_type === 'direction')
+                                            <div class="col-12"><label class="form-label small">Direction PAD <span class="text-danger">*</span></label><select class="form-select form-select-sm @error('new_demandeur_direction_id') is-invalid @enderror" wire:model.live="new_demandeur_direction_id"><option value="">Sélectionner une direction…</option>@foreach($directions as $direction)<option value="{{ $direction->id }}">{{ $direction->name }}</option>@endforeach</select>@error('new_demandeur_direction_id')<span class="invalid-feedback">{{ $message }}</span>@enderror</div>
+                                        @elseif($new_demandeur_type === 'department')
+                                            <div class="col-12"><label class="form-label small">Département <span class="text-danger">*</span></label><select class="form-select form-select-sm @error('new_demandeur_department_id') is-invalid @enderror" wire:model.live="new_demandeur_department_id"><option value="">Sélectionner un département…</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select>@error('new_demandeur_department_id')<span class="invalid-feedback">{{ $message }}</span>@enderror</div>
+                                        @elseif($new_demandeur_type === 'service')
+                                            <div class="col-12"><label class="form-label small">Service <span class="text-danger">*</span></label><select class="form-select form-select-sm @error('new_demandeur_org_service_id') is-invalid @enderror" wire:model.live="new_demandeur_org_service_id"><option value="">Sélectionner un service…</option>@foreach($orgServices as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select>@error('new_demandeur_org_service_id')<span class="invalid-feedback">{{ $message }}</span>@enderror</div>
+                                        @endif
                                         <div class="col-12">
                                             <label class="form-label small">Nom complet <span class="text-danger">*</span></label>
                                             <input type="text" class="form-control form-control-sm" wire:model="new_demandeur_name" placeholder="ex: Alain ATANGANA">

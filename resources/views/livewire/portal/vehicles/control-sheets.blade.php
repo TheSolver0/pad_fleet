@@ -119,6 +119,7 @@
                                 <div wire:ignore x-data="searchSelect({
                                         options: [@foreach($drivers as $d){value:'{{ $d->id }}', label:@js($d->last_name.' '.$d->first_name)},@endforeach],
                                         selected: @entangle('driver_id'),
+                                        wireName: 'driver_id',
                                     })">
                                     @include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher un chauffeur…'])
                                 </div>
@@ -126,11 +127,20 @@
                             <div class="col-md-4">
                                 <label class="form-label">Déplacement lié (optionnel)</label>
                                 <div wire:ignore x-data="searchSelect({
-                                        options: [@foreach($missions as $m){value:'{{ $m->id }}', label:@js('#'.$m->id.' — '.Str::limit($m->destination, 30))},@endforeach],
+                                        options: [@foreach($missions as $m){value:'{{ $m->id }}', label:@js(($m->mission_order_number ? 'N° '.$m->mission_order_number.' · ' : '').($m->vehicle?->registration ?? 'Véhicule non défini').' · '.($m->driver?->full_name ?? 'Sans chauffeur').' · '.($m->demandeur?->name ?? 'Sans demandeur').' · '.($m->destination ?: 'Destination non renseignée').' · '.$m->date_start?->format('d/m/Y'))},@endforeach],
                                         selected: @entangle('mission_id'),
+                                        wireName: 'mission_id',
                                     })">
                                     @include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher un déplacement…'])
                                 </div>
+                                @if($selectedMission)
+                                    <div class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                                        <div class="fw-semibold">Déplacement sélectionné #{{ $selectedMission->id }}</div>
+                                        <div>{{ $selectedMission->vehicle?->registration ?? 'Véhicule non défini' }} · {{ $selectedMission->driver?->full_name ?? 'Sans chauffeur' }} · {{ $selectedMission->demandeur?->name ?? 'Sans demandeur' }}</div>
+                                        <div>{{ $selectedMission->date_start?->format('d/m/Y') }} → {{ $selectedMission->date_end?->format('d/m/Y') }} · {{ $selectedMission->destination ?: 'Destination non renseignée' }}</div>
+                                        @if($selectedMission->raison)<div>Motif : {{ $selectedMission->raison }}</div>@endif
+                                    </div>
+                                @endif
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">N° Ordre de Mission</label>
@@ -485,7 +495,7 @@
 
     // Combobox "recherche rapide" réutilisable (Chauffeur / Mission liée /
     // Déplacement lié…) — évite les longs <select> natifs illisibles sur mobile.
-    function searchSelect({ options, selected }) {
+    function searchSelect({ options, selected, wireName = null }) {
         return {
             options,
             selected,
@@ -502,6 +512,9 @@
             },
             choose(value) {
                 this.selected = value;
+                if (wireName) {
+                    this.$wire.set(wireName, value === '' ? null : Number(value));
+                }
                 this.query = '';
                 this.open = false;
             }

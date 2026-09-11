@@ -367,8 +367,14 @@ class ControlSheets extends Component
         $drivers  = Driver::orderBy('last_name')->get(['id', 'first_name', 'last_name']);
         // Missions "actives" : on inclut aussi programmée/en cours, sinon une mission
         // fraîchement créée (pas encore "approved"/"completed") ne peut jamais être liée.
-        $missions = Mission::whereIn('status', ['approved', 'programmed', 'in_progress', 'completed'])
-            ->orderByDesc('date_start')->limit(100)->get(['id', 'destination', 'date_start']);
+        $missions = Mission::with([
+                'vehicle:id,registration',
+                'driver:id,first_name,last_name',
+                'demandeur:id,name',
+            ])
+            ->whereIn('status', ['pending', 'approved', 'programmed', 'in_progress', 'postponed', 'completed'])
+            ->orderByDesc('date_start')->limit(200)
+            ->get(['id', 'vehicle_id', 'driver_id', 'demandeur_id', 'destination', 'raison', 'mission_order_number', 'date_start', 'date_end']);
         // Déplacements (VehicleSchedule) liables — équivalent de "Mission liée" pour
         // les trajets créés depuis Planning / Déplacements véhicules.
         $schedules = VehicleSchedule::orderByDesc('start_datetime')->limit(100)
@@ -376,6 +382,9 @@ class ControlSheets extends Component
 
         $viewingSheet = $this->viewingId
             ? VehicleControlSheet::with(['vehicle', 'driver', 'mission', 'vehicleSchedule', 'photos'])->find($this->viewingId)
+            : null;
+        $selectedMission = $this->mission_id
+            ? Mission::with(['vehicle:id,registration', 'driver:id,first_name,last_name', 'demandeur:id,name'])->find($this->mission_id)
             : null;
 
         return view('livewire.portal.vehicles.control-sheets', [
@@ -385,6 +394,7 @@ class ControlSheets extends Component
             'missions'     => $missions,
             'schedules'    => $schedules,
             'viewingSheet' => $viewingSheet,
+            'selectedMission' => $selectedMission,
             'labels'       => VehicleControlSheet::labels(),
         ])->layout('layouts.app', ['title' => 'Fiches de contrôle véhicules']);
     }

@@ -63,6 +63,9 @@ class Index extends Component
     public string $new_demandeur_service = '';
     /** 'particulier' (personne externe, sans lien avec un agent PAD) ou 'person' (agent PAD, sans fiche encore créée). */
     public string $new_demandeur_type = 'particulier';
+    public ?int $new_demandeur_direction_id = null;
+    public ?int $new_demandeur_department_id = null;
+    public ?int $new_demandeur_org_service_id = null;
     public ?int $city_id = null;
     /** Estimation automatique (table de distances villes) — éditable, non bloquante si absente. */
     public string $estimated_distance_km = '';
@@ -141,6 +144,9 @@ class Index extends Component
             'new_demandeur_phone' => 'nullable|string|max:30',
             'new_demandeur_email' => 'nullable|email|max:150',
             'new_demandeur_service' => 'nullable|string|max:200',
+            'new_demandeur_direction_id' => 'nullable|required_if:new_demandeur_type,direction|exists:directions,id',
+            'new_demandeur_department_id' => 'nullable|required_if:new_demandeur_type,department|exists:departments,id',
+            'new_demandeur_org_service_id' => 'nullable|required_if:new_demandeur_type,service|exists:org_services,id',
             'city_id' => 'nullable|exists:cities,id',
             'estimated_distance_km' => 'nullable|integer|min:0',
             'new_city_name' => 'nullable|required_if:create_city,true|string|max:100',
@@ -203,9 +209,12 @@ class Index extends Component
                 'name' => $this->new_demandeur_name,
                 'contact_phone' => $this->new_demandeur_phone ?: null,
                 'contact_email' => $this->new_demandeur_email ?: null,
-                'demandeur_type' => in_array($this->new_demandeur_type, [Demandeur::TYPE_PERSON, Demandeur::TYPE_PARTICULIER], true)
+                'demandeur_type' => in_array($this->new_demandeur_type, [Demandeur::TYPE_PERSON, Demandeur::TYPE_PARTICULIER, Demandeur::TYPE_DIRECTION, Demandeur::TYPE_DEPARTMENT, Demandeur::TYPE_SERVICE], true)
                     ? $this->new_demandeur_type
                     : Demandeur::TYPE_PARTICULIER,
+                'direction_id' => $this->new_demandeur_type === Demandeur::TYPE_DIRECTION ? $this->new_demandeur_direction_id : null,
+                'department_id' => $this->new_demandeur_type === Demandeur::TYPE_DEPARTMENT ? $this->new_demandeur_department_id : null,
+                'org_service_id' => $this->new_demandeur_type === Demandeur::TYPE_SERVICE ? $this->new_demandeur_org_service_id : null,
             ]);
             $this->demandeur_id = $demandeur->id;
         }
@@ -410,6 +419,9 @@ class Index extends Component
         $this->new_demandeur_email = '';
         $this->new_demandeur_service = '';
         $this->new_demandeur_type = 'particulier';
+        $this->new_demandeur_direction_id = null;
+        $this->new_demandeur_department_id = null;
+        $this->new_demandeur_org_service_id = null;
         $this->city_id = null;
         $this->estimated_distance_km = '';
         $this->before_photos = [];
@@ -430,6 +442,28 @@ class Index extends Component
         } else {
             $this->city_id = null; // Désélectionner la ville existante
         }
+    }
+
+    public function updatedNewDemandeurType(): void
+    {
+        $this->new_demandeur_direction_id = null;
+        $this->new_demandeur_department_id = null;
+        $this->new_demandeur_org_service_id = null;
+    }
+
+    public function updatedNewDemandeurDirectionId(): void
+    {
+        $this->new_demandeur_name = \App\Models\Direction::find($this->new_demandeur_direction_id)?->name ?? '';
+    }
+
+    public function updatedNewDemandeurDepartmentId(): void
+    {
+        $this->new_demandeur_name = \App\Models\Department::find($this->new_demandeur_department_id)?->name ?? '';
+    }
+
+    public function updatedNewDemandeurOrgServiceId(): void
+    {
+        $this->new_demandeur_name = \App\Models\OrgService::find($this->new_demandeur_org_service_id)?->name ?? '';
     }
 
     /**
@@ -636,6 +670,9 @@ class Index extends Component
         $technicians = Mechanic::where('is_active', true)->orderBy('last_name')->get(['id', 'first_name', 'last_name']);
         $cities = \App\Models\City::active()->orderBy('name')->get(['id', 'name', 'region']);
         $regions = Region::orderBy('name')->get(['id', 'name']);
+        $directions = \App\Models\Direction::orderBy('name')->get(['id', 'name']);
+        $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
+        $orgServices = \App\Models\OrgService::orderBy('name')->get(['id', 'name']);
         $viewingMission = $this->viewingId
             ? Mission::with(['vehicle.vehicleModel.brand', 'driver', 'demandeur.direction', 'demandeur.department', 'demandeur.orgService', 'city', 'documents', 'photos', 'controlSheets', 'approvedByUser', 'compteRenduByUser'])->find($this->viewingId)
             : null;
@@ -648,6 +685,9 @@ class Index extends Component
             'technicians' => $technicians,
             'cities' => $cities,
             'regions' => $regions,
+            'directions' => $directions,
+            'departments' => $departments,
+            'orgServices' => $orgServices,
             'viewingMission' => $viewingMission,
             'travelTypeOptions' => Mission::travelTypeOptions(),
         ])->layout('layouts.app', ['title' => 'Déplacements']);

@@ -24,6 +24,11 @@ class VehicleControlSheetMileageTest extends FeatureTestCase
         ]);
 
         Livewire::test(ControlSheets::class)
+            ->call('openCreate')
+            ->assertSee('OM-42')
+            ->assertSee('LT-001-AA')
+            ->assertSee('Paul Chauffeur')
+            ->assertSee('Jean Demandeur')
             ->set('mission_id', $trip->id)
             ->assertSet('vehicle_id', $vehicle->id)
             ->assertSet('driver_id', $driver->id)

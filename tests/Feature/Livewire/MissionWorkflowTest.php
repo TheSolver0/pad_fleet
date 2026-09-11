@@ -4,6 +4,7 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Portal\Missions\Index as MissionsIndex;
 use App\Models\Mission;
+use App\Models\Direction;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTestCase;
 use Tests\Support\FleetTestData;
@@ -54,6 +55,28 @@ class MissionWorkflowTest extends FeatureTestCase
         $this->assertDatabaseHas('missions', [
             'travel_type' => Mission::TYPE_OUT_OF_CITY,
             'mission_order_number' => 'OM-2026-0042',
+        ]);
+    }
+
+    public function test_direction_pad_can_be_created_as_a_trip_requester(): void
+    {
+        $vehicle = FleetTestData::vehicle();
+        $direction = Direction::create(['code' => 'DAG', 'name' => 'Direction des Affaires Générales']);
+
+        Livewire::test(MissionsIndex::class)
+            ->set('vehicle_id', $vehicle->id)
+            ->set('create_demandeur', true)
+            ->set('new_demandeur_type', 'direction')
+            ->set('new_demandeur_direction_id', $direction->id)
+            ->set('date_start', '2026-09-18')
+            ->set('date_end', '2026-09-18')
+            ->call('saveMission')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('demandeurs', [
+            'name' => 'Direction des Affaires Générales',
+            'demandeur_type' => 'direction',
+            'direction_id' => $direction->id,
         ]);
     }
 
