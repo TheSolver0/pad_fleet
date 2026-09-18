@@ -21,7 +21,7 @@ class MotorcycleFleet2026Seeder extends Seeder
 
         DB::transaction(function () use (&$created, &$existing, &$duplicates, &$seenIdentities): void {
             foreach ($this->motorcycles() as [$line, $modelLabel, $registration, $structure, $holder, $year, $situation]) {
-                $registration = trim($registration);
+                [$registration, $chassis] = $this->splitRegistrationAndChassis($registration);
                 $identity = $this->identity($registration);
 
                 if (isset($seenIdentities[$identity])) {
@@ -54,6 +54,7 @@ class MotorcycleFleet2026Seeder extends Seeder
                         'N° ligne du document: '.$line,
                         $structure ? 'Structure: '.$structure : null,
                         $year ? 'Année acquisition déclarée: '.$year : null,
+                        $chassis ? 'Châssis: '.$chassis : null,
                         $situation ? 'Situation source: '.$situation : null,
                         $holder && ! $driver ? 'Détenteur/affectation source: '.$holder : null,
                     ]))),
@@ -108,6 +109,17 @@ class MotorcycleFleet2026Seeder extends Seeder
     private function identity(string $value): string
     {
         return preg_replace('/[^A-Z0-9]/', '', Str::upper(Str::ascii($value))) ?? '';
+    }
+
+    /** @return array{0: string, 1: ?string} */
+    private function splitRegistrationAndChassis(string $source): array
+    {
+        $parts = array_map('trim', explode('/', $source, 2));
+        if (count($parts) === 2 && $parts[1] !== '') {
+            return [$parts[1], $parts[0] !== '' ? $parts[0] : null];
+        }
+
+        return [trim($source), null];
     }
 
     /**

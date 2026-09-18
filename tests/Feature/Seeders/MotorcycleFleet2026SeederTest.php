@@ -20,6 +20,16 @@ class MotorcycleFleet2026SeederTest extends TestCase
         $this->assertDatabaseMissing('vehicles', ['registration' => '500FZ814136']);
         $this->assertDatabaseHas('vehicles', ['registration' => 'LTMT 405 FD']);
         $this->assertDatabaseHas('vehicles', ['registration' => 'LTMT407 FD']);
+        $this->assertDatabaseHas('vehicles', ['registration' => 'LTMT 365 FX']);
+        $this->assertDatabaseHas('vehicles', ['registration' => 'LTMT 367 FX']);
+        $this->assertDatabaseMissing('vehicles', ['registration' => 'COMCMR22BM1200105/ LTMT 365 FX']);
+
+        $vehicleWithChassis = Vehicle::where('registration', 'LTMT 365 FX')->firstOrFail();
+        $this->assertStringContainsString('Châssis: COMCMR22BM1200105', $vehicleWithChassis->notes);
+        $this->assertFalse(
+            Vehicle::where('category', Vehicle::CATEGORY_MOTO)->get()
+                ->contains(fn (Vehicle $item) => mb_strlen($item->registration) > 20)
+        );
 
         $vehicle = Vehicle::with('assignedDriver')->where('registration', 'LTMT 405 FD')->firstOrFail();
         $this->assertSame('BARDE DJIDJI B', $vehicle->assignedDriver?->full_name);
