@@ -95,8 +95,11 @@
             <div class="info-value">{{ $sheet->lieu ?? '—' }}</div>
         </div>
         <div class="info-cell">
-            <div class="info-label">N° Ordre de mission</div>
-            <div class="info-value">{{ $sheet->ordre_mission ?? '—' }}</div>
+            <div class="info-label">N° OM / Contrôle effectué par</div>
+            <div class="info-value">
+                {{ $sheet->ordre_mission ?? '—' }}<br>
+                {{ $sheet->createdBy?->name ?? $sheet->createdBy?->email ?? '—' }}
+            </div>
         </div>
     </div>
     <div class="info-grid-row">
@@ -118,6 +121,7 @@
                 {{ $sheet->km_depart !== null ? number_format($sheet->km_depart, 0, ',', ' ') : '—' }}
                 →
                 {{ $sheet->km_retour !== null ? number_format($sheet->km_retour, 0, ',', ' ') : '—' }} km
+                &nbsp;|&nbsp; Différence : {{ $sheet->mileage_difference !== null ? number_format($sheet->mileage_difference, 0, ',', ' ') : '—' }} km
             </div>
         </div>
     </div>

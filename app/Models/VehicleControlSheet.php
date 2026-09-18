@@ -151,6 +151,15 @@ class VehicleControlSheet extends Model
     public function driver(): BelongsTo          { return $this->belongsTo(Driver::class); }
     public function createdBy(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 
+    public function getMileageDifferenceAttribute(): ?int
+    {
+        if ($this->km_depart === null || $this->km_retour === null) {
+            return null;
+        }
+
+        return (int) $this->km_retour - (int) $this->km_depart;
+    }
+
     public function photos(): HasMany
     {
         return $this->hasMany(VehicleControlSheetPhoto::class, 'control_sheet_id');

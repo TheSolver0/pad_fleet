@@ -9,7 +9,7 @@ class VehicleControlSheetPdfController extends Controller
 {
     public function __invoke(int $id)
     {
-        $sheet = VehicleControlSheet::with(['vehicle', 'driver', 'mission', 'photos'])
+        $sheet = VehicleControlSheet::with(['vehicle', 'driver', 'mission', 'photos', 'createdBy:id,name,email'])
             ->findOrFail($id);
 
         $labels = VehicleControlSheet::labels();

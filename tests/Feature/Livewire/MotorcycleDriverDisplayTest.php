@@ -1,0 +1,29 @@
+<?php
+
+namespace Tests\Feature\Livewire;
+
+use App\Livewire\Portal\Motorcycles\Index;
+use App\Models\Vehicle;
+use Livewire\Livewire;
+use Tests\Feature\FeatureTestCase;
+use Tests\Support\FleetTestData;
+
+class MotorcycleDriverDisplayTest extends FeatureTestCase
+{
+    public function test_motorcycle_table_uses_the_assigned_driver_as_chauffeur(): void
+    {
+        $driver = FleetTestData::driver();
+        $motorcycle = FleetTestData::vehicle(null, [
+            'registration' => 'MOTO-001',
+            'category' => Vehicle::CATEGORY_MOTO,
+            'assigned_driver_id' => $driver->id,
+        ]);
+
+        Livewire::test(Index::class)
+            ->assertSee('Chauffeur')
+            ->assertSee('Paul Chauffeur')
+            ->call('openEdit', $motorcycle->id)
+            ->assertSet('assigned_driver_id', $driver->id)
+            ->assertDontSee('Assigné à');
+    }
+}

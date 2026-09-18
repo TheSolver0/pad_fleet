@@ -161,7 +161,6 @@ class Index extends Component
             'power' => $this->power !== '' ? (int) $this->power : null,
             'status' => $this->status,
             'garage_id' => $this->garage_id,
-            'assigned_person_id' => $this->assigned_person_id,
             'assigned_driver_id' => $this->assigned_driver_id,
             'assigned_direction_id' => $this->assigned_direction_id,
             'assigned_department_id' => $this->assigned_department_id,
@@ -414,7 +413,7 @@ class Index extends Component
     {
         $query = Vehicle::query()
             ->where('category', Vehicle::CATEGORY_MOTO)
-            ->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedPerson:id,name', 'assignedDriver:id,first_name,last_name']);
+            ->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedDriver:id,first_name,last_name']);
 
         if ($this->search !== '') {
             $query->where(function ($q) {

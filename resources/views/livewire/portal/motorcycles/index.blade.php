@@ -41,7 +41,7 @@
                         <th>Puissance</th>
                         <th>Valeur vénale</th>
                         <th>KM</th>
-                        <th>Affectation</th>
+                        <th>Chauffeur</th>
                         <th>Période</th>
                         <th>Statut</th>
                         <th class="text-end">Actions</th>
@@ -56,11 +56,8 @@
                             <td>{{ $v->venal_value ? format_money($v->venal_value, 0) . ' F' : '—' }}</td>
                             <td>{{ format_number($v->mileage, 0) }}</td>
                             <td class="small">
-                                @if($v->assignedPerson)
-                                    <span class="fw-medium">{{ $v->assignedPerson->name }}</span>
-                                    @if($v->assignment_type_label)
-                                        <br><span class="text-muted">{{ $v->assignment_type_label }}</span>
-                                    @endif
+                                @if($v->assignedDriver)
+                                    <span class="fw-medium">{{ $v->assignedDriver->full_name }}</span>
                                 @else
                                     —
                                 @endif
@@ -120,7 +117,7 @@
                                 <li><span class="text-muted">Puissance:</span> {{ $v->power !== null ? $v->power . ' CV' : '—' }}</li>
                                 <li><span class="text-muted">Valeur vénale:</span> {{ $v->venal_value ? format_money($v->venal_value, 0) . ' F' : '—' }}</li>
                                 <li><span class="text-muted">KM:</span> {{ format_number($v->mileage, 0) }}</li>
-                                <li><span class="text-muted">Affectation:</span> @if($v->assignedPerson) {{ $v->assignedPerson->name }}@if($v->assignment_type_label) ({{ $v->assignment_type_label }})@endif · {{ $v->assignment_period_label ?? '—' }} @else — @endif</li>
+                                <li><span class="text-muted">Chauffeur:</span> {{ $v->assignedDriver?->full_name ?? '—' }}</li>
                             </ul>
                         </div>
                         <div class="card-footer bg-transparent border-0 pt-0 d-flex flex-wrap gap-1">

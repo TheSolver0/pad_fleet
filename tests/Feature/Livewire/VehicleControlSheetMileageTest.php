@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Portal\Vehicles\ControlSheets;
 use App\Models\Mission;
 use App\Models\VehicleMileageLog;
+use App\Models\VehicleControlSheet;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTestCase;
 use Tests\Support\FleetTestData;
@@ -43,6 +44,9 @@ class VehicleControlSheetMileageTest extends FeatureTestCase
             'vehicle_id' => $vehicle->id, 'mileage' => 1250,
             'source' => VehicleMileageLog::SOURCE_CONTROL_SHEET,
         ]);
+        $sheet = VehicleControlSheet::firstOrFail();
+        $this->assertSame(250, $sheet->mileage_difference);
+        $this->assertSame($this->user->id, $sheet->created_by);
     }
 
     public function test_return_mileage_cannot_be_lower_than_departure(): void
@@ -52,5 +56,26 @@ class VehicleControlSheetMileageTest extends FeatureTestCase
             ->set('vehicle_id', $vehicle->id)->set('date_depart', '2026-09-15')
             ->set('km_depart', '1200')->set('km_retour', '1100')
             ->call('saveSheet')->assertHasErrors(['km_retour']);
+    }
+
+    public function test_edit_keeps_the_original_controller_profile(): void
+    {
+        $vehicle = FleetTestData::vehicle(null, ['mileage' => 1000]);
+        $originalController = FleetTestData::user();
+        $sheet = VehicleControlSheet::create([
+            'vehicle_id' => $vehicle->id,
+            'created_by' => $originalController->id,
+            'date_depart' => '2026-09-15',
+            'km_depart' => 1000,
+            'km_retour' => 1050,
+        ]);
+
+        Livewire::test(ControlSheets::class)
+            ->call('openEdit', $sheet->id)
+            ->set('observations_retour', 'RAS')
+            ->call('saveSheet')
+            ->assertHasNoErrors();
+
+        $this->assertSame($originalController->id, $sheet->fresh()->created_by);
     }
 }

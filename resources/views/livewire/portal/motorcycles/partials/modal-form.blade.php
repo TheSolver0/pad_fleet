@@ -78,7 +78,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        {{-- Ligne 5 : Affectation --}}
+                        {{-- Ligne 5 : chauffeur et rattachement organisationnel --}}
                         <div class="col-md-6">
                             <label class="form-label">Chauffeur affecté à la moto</label>
                             <select class="form-select" wire:model="assigned_driver_id"><option value="">— Aucun —</option>@foreach($drivers as $driver)<option value="{{ $driver->id }}">{{ $driver->full_name }}</option>@endforeach</select>
@@ -94,21 +94,6 @@
                         <div class="col-md-6">
                             <label class="form-label">Service affectataire</label>
                             <select class="form-select" wire:model="assigned_org_service_id"><option value="">— Aucun —</option>@foreach($orgServices as $service)<option value="{{ $service->id }}">{{ $service->name }}</option>@endforeach</select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Assigné à</label>
-                            <div class="input-group">
-                                <select class="form-select @error('assigned_person_id') is-invalid @enderror" wire:model.live="assigned_person_id">
-                                    <option value="">— Aucune affectation —</option>
-                                    @foreach($persons as $person)
-                                        <option value="{{ $person->id }}">{{ $person->name }}</option>
-                                    @endforeach
-                                </select>
-                                <button type="button" class="btn btn-outline-primary" wire:click="openQuickAddPerson" title="Ajouter une personne">
-                                    <i class="bi bi-plus-lg"></i>
-                                </button>
-                            </div>
-                            @error('assigned_person_id') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Type d'affectation</label>

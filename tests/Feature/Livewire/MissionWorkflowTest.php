@@ -87,8 +87,9 @@ class MissionWorkflowTest extends FeatureTestCase
 
         Livewire::test(MissionsIndex::class)
             ->call('openCreate')
-            ->assertSee('Directions PAD')
-            ->assertSee('Direction des Finances et de la Comptabilité')
+            ->assertSee('Rechercher une personne, direction')
+            ->assertSee('Rechercher une immatriculation')
+            ->assertSee('Rechercher un chauffeur')
             ->set('vehicle_id', $vehicle->id)
             ->set('requester_selection', 'direction:'.$direction->id)
             ->set('date_start', '2026-09-19')

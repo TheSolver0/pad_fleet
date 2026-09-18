@@ -29,6 +29,7 @@
                         <th>Départ</th>
                         <th>Retour</th>
                         <th class="text-center">KM</th>
+                        <th>Contrôlé par</th>
                         <th class="text-center">Photos</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -45,7 +46,9 @@
                         <td>{{ $s->date_retour?->format('d/m/Y') ?? '—' }}</td>
                         <td class="text-center small">
                             {{ $s->km_depart ?? '—' }} → {{ $s->km_retour ?? '—' }}
+                            @if($s->mileage_difference !== null)<br><span class="text-muted">Δ {{ $s->mileage_difference }} km</span>@endif
                         </td>
+                        <td class="small">{{ $s->createdBy?->name ?? $s->createdBy?->email ?? '—' }}</td>
                         <td class="text-center">
                             @if($s->photos_count > 0)
                                 <span class="badge bg-info">{{ $s->photos_count }}</span>
@@ -73,7 +76,7 @@
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="9" class="text-center text-muted py-4">Aucune fiche de contrôle.</td></tr>
+                    <tr><td colspan="11" class="text-center text-muted py-4">Aucune fiche de contrôle.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -162,13 +165,18 @@
                                 <label class="form-label">Date retour</label>
                                 <input type="date" class="form-control" wire:model="date_retour">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label class="form-label">KM départ</label>
                                 <input type="number" min="0" class="form-control" wire:model="km_depart">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <label class="form-label">KM retour</label>
                                 <input type="number" min="0" class="form-control" wire:model="km_retour">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Différence KM</label>
+                                <input type="text" class="form-control bg-light" readonly
+                                    value="{{ is_numeric($km_depart) && is_numeric($km_retour) ? number_format((int) $km_retour - (int) $km_depart, 0, ',', ' ') . ' km' : '—' }}">
                             </div>
                         </div>
 

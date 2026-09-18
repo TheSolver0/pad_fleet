@@ -19,6 +19,8 @@
     <div class="col-md-3"><strong>Retour :</strong> {{ $sheet->date_retour?->format('d/m/Y') ?? '—' }}</div>
     <div class="col-md-3"><strong>KM départ :</strong> {{ number_format($sheet->km_depart ?? 0) }}</div>
     <div class="col-md-3"><strong>KM retour :</strong> {{ number_format($sheet->km_retour ?? 0) }}</div>
+    <div class="col-md-3"><strong>Différence :</strong> {{ $sheet->mileage_difference !== null ? number_format($sheet->mileage_difference) . ' km' : '—' }}</div>
+    <div class="col-md-3"><strong>Contrôle effectué par :</strong> {{ $sheet->createdBy?->name ?? $sheet->createdBy?->email ?? '—' }}</div>
 </div>
 
 @foreach($checkSections as $section)

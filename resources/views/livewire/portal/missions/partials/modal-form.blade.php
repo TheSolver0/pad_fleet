@@ -34,22 +34,18 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Véhicule <span class="text-danger">*</span></label>
-                            <select class="form-select @error('vehicle_id') is-invalid @enderror" wire:model="vehicle_id">
-                                <option value="">—</option>
-                                @foreach($vehicles as $v)
-                                    <option value="{{ $v->id }}">{{ $v->registration }}</option>
-                                @endforeach
-                            </select>
+                            <div wire:ignore x-data="searchSelect({
+                                options: [@foreach($vehicles as $v){value:{{ $v->id }}, label:@js($v->registration)},@endforeach],
+                                selected: @entangle('vehicle_id'), wireName: 'vehicle_id'
+                            })">@include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher une immatriculation…'])</div>
                             @error('vehicle_id') <span class="invalid-feedback">{{ $message }}</span> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Chauffeur</label>
-                            <select class="form-select" wire:model="driver_id">
-                                <option value="">—</option>
-                                @foreach($drivers as $d)
-                                    <option value="{{ $d->id }}">{{ $d->last_name }} {{ $d->first_name }}</option>
-                                @endforeach
-                            </select>
+                            <div wire:ignore x-data="searchSelect({
+                                options: [@foreach($drivers as $d){value:{{ $d->id }}, label:@js($d->last_name.' '.$d->first_name)},@endforeach],
+                                selected: @entangle('driver_id'), wireName: 'driver_id'
+                            })">@include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher un chauffeur…'])</div>
                         </div>
                         <div class="col-12">
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -75,7 +71,7 @@
                                 </div>
                             @endif
                         </div>
-                        <div class="col-md-6">
+                        <div class="{{ $create_demandeur ? 'col-12' : 'col-md-6' }}">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <label class="form-label">Demandeur <span class="text-danger">*</span></label>
                                 <div class="form-check">
@@ -87,28 +83,25 @@
                             </div>
                             
                             @if(!$create_demandeur)
-                                <select class="form-select @error('demandeur_id') is-invalid @enderror" wire:model="requester_selection">
-                                    <option value="">— Choisir un demandeur —</option>
-                                    <optgroup label="Personnes et demandeurs enregistrés">
-                                        @foreach($directDemandeurs as $d)<option value="demandeur:{{ $d->id }}">{{ $d->name }}</option>@endforeach
-                                    </optgroup>
-                                    <optgroup label="Directions PAD">
-                                        @foreach($directions as $direction)<option value="direction:{{ $direction->id }}">{{ $direction->name }}</option>@endforeach
-                                    </optgroup>
-                                    <optgroup label="Départements PAD">
-                                        @foreach($departments as $department)<option value="department:{{ $department->id }}">{{ $department->name }}</option>@endforeach
-                                    </optgroup>
-                                    <optgroup label="Services PAD">
-                                        @foreach($orgServices as $service)<option value="service:{{ $service->id }}">{{ $service->name }}</option>@endforeach
-                                    </optgroup>
-                                </select>
+                                <div wire:ignore x-data="searchSelect({
+                                    options: [
+                                        @foreach($directDemandeurs as $d){value:'demandeur:{{ $d->id }}', label:@js('Personne · '.$d->name)},@endforeach
+                                        @foreach($directions as $direction){value:'direction:{{ $direction->id }}', label:@js('Direction · '.$direction->name)},@endforeach
+                                        @foreach($departments as $department){value:'department:{{ $department->id }}', label:@js('Département · '.$department->name)},@endforeach
+                                        @foreach($orgServices as $service){value:'service:{{ $service->id }}', label:@js('Service · '.$service->name)},@endforeach
+                                    ],
+                                    selected: @entangle('requester_selection'),
+                                    wireName: 'requester_selection',
+                                })">
+                                    @include('livewire.portal.vehicles.partials.search-select', ['placeholder' => 'Rechercher une personne, direction, département ou service…'])
+                                </div>
                                 @error('demandeur_id') <span class="invalid-feedback">{{ $message }}</span> @enderror
                             @else
                                 <div class="border rounded p-2 bg-light">
                                     <div class="row g-2">
                                         <div class="col-12">
                                             <label class="form-label small d-block">Type de demandeur</label>
-                                            <div class="btn-group btn-group-sm" role="group">
+                                            <div class="requester-type-grid" role="group" aria-label="Type de demandeur">
                                                 <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_particulier" value="particulier" wire:model="new_demandeur_type">
                                                 <label class="btn btn-outline-secondary" for="ndt_particulier">Particulier</label>
                                                 <input type="radio" class="btn-check" name="new_demandeur_type" id="ndt_person" value="person" wire:model="new_demandeur_type">

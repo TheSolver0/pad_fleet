@@ -22,6 +22,8 @@
 
 @media (max-width: 992px) {
 
+    body.mobile-menu-open { overflow: hidden; }
+
     /* Sidebar hors écran par défaut */
     .sidebar {
         position: fixed;
@@ -75,6 +77,17 @@
         background: var(--hover-bg, rgba(0,0,0,0.06));
     }
     .topbar-hamburger i { font-size: 1.3rem; }
+    .topbar-sidebar-toggle { display: none !important; }
+
+    .content-inner {
+        padding: 1rem !important;
+        overflow-x: hidden;
+    }
+
+    .sidebar-nav .nav-link,
+    .sidebar-nav .nav-group-trigger {
+        min-height: 44px;
+    }
 }
 
 /* Sur desktop, cacher le hamburger */
@@ -95,6 +108,9 @@
 }
 
 @media (max-width: 576px) {
+    .topbar h1 { font-size: 1rem !important; }
+    .topbar-actions { gap: .25rem !important; }
+    .content-inner { padding: .75rem !important; }
     .container,
     .dashboard-page.container {
         padding-left: 0.75rem;
@@ -411,3 +427,8 @@
 .modal.show .modal-content > form { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; overflow: hidden; }
 .modal.show .modal-body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .modal.show .modal-footer { flex-shrink: 0; background: #fff; position: sticky; bottom: 0; z-index: 2; }
+.requester-type-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.requester-type-grid .btn { display: flex; align-items: center; justify-content: center; min-height: 38px; white-space: normal; line-height: 1.15; border-radius: .375rem !important; }
+@media (max-width: 767.98px) {
+    .requester-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

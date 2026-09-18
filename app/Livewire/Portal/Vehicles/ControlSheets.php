@@ -233,7 +233,6 @@ class ControlSheets extends Component
             'mission_id'               => $this->mission_id ?: null,
             'vehicle_schedule_id'      => $this->vehicle_schedule_id ?: null,
             'driver_id'                => $this->driver_id ?: null,
-            'created_by'               => auth()->id(),
             'ordre_mission'            => $this->ordre_mission ?: null,
             'lieu'                     => $this->lieu ?: null,
             'destination'              => $this->destination ?: null,
@@ -268,6 +267,7 @@ class ControlSheets extends Component
             $sheet->update($data);
             $this->dispatch('notify', type: 'success', message: 'Fiche mise à jour.');
         } else {
+            $data['created_by'] = auth()->id();
             $sheet = VehicleControlSheet::create($data);
             $this->dispatch('notify', type: 'success', message: 'Fiche de contrôle créée.');
         }
@@ -355,7 +355,7 @@ class ControlSheets extends Component
     public function render(): View
     {
         $query = VehicleControlSheet::query()
-            ->with(['vehicle:id,registration', 'mission:id,destination', 'driver:id,first_name,last_name'])
+            ->with(['vehicle:id,registration', 'mission:id,destination', 'driver:id,first_name,last_name', 'createdBy:id,name,email'])
             ->withCount('photos');
 
         if ($this->search !== '') {
@@ -381,7 +381,7 @@ class ControlSheets extends Component
             ->get(['id', 'vehicle_id', 'destination', 'start_datetime']);
 
         $viewingSheet = $this->viewingId
-            ? VehicleControlSheet::with(['vehicle', 'driver', 'mission', 'vehicleSchedule', 'photos'])->find($this->viewingId)
+            ? VehicleControlSheet::with(['vehicle', 'driver', 'mission', 'vehicleSchedule', 'photos', 'createdBy:id,name,email'])->find($this->viewingId)
             : null;
         $selectedMission = $this->mission_id
             ? Mission::with(['vehicle:id,registration', 'driver:id,first_name,last_name', 'demandeur:id,name'])->find($this->mission_id)
