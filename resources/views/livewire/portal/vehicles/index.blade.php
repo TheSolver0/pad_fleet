@@ -16,6 +16,7 @@
                     </select>
                 </div>
                 <div class="module-toolbar-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('vehicles.export.excel') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Catalogue Excel</a>
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn btn-outline-secondary {{ $view_mode === 'table' ? 'active' : '' }}" wire:click="setViewMode('table')" title="Vue tableau">
                             <i class="bi bi-table"></i>
@@ -87,6 +88,7 @@
                                 <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openDocModal({{ $v->id }})" title="Documents, photos & carte grise">
                                     <i class="bi bi-folder2-open"></i>
                                 </button>
+                                <a class="btn btn-sm btn-outline-danger" href="{{ route('vehicles.pdf', $v) }}" title="Fiche PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                                 <button type="button" class="btn btn-sm btn-outline-danger" wire:click="confirmDelete({{ $v->id }})" title="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
@@ -129,6 +131,7 @@
                         <div class="card-footer bg-transparent border-0 pt-0 d-flex flex-wrap gap-1">
                             <button type="button" class="btn btn-sm btn-outline-primary" wire:click="openEdit({{ $v->id }})" title="Modifier"><i class="bi bi-pencil"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="openDocModal({{ $v->id }})" title="Documents, photos & carte grise"><i class="bi bi-folder2-open"></i></button>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ route('vehicles.pdf', $v) }}" title="Fiche PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                             <button type="button" class="btn btn-sm btn-outline-danger" wire:click="confirmDelete({{ $v->id }})" title="Supprimer"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>

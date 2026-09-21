@@ -10,6 +10,19 @@ use Tests\Support\FleetTestData;
 
 class ReportExportTest extends FeatureTestCase
 {
+    public function test_fleet_catalog_excel_and_vehicle_pdf_are_downloadable(): void
+    {
+        $vehicle = FleetTestData::vehicle(null, ['purchase_date' => '2020-01-15']);
+
+        $this->get(route('vehicles.export.excel'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $this->get(route('vehicles.pdf', $vehicle))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
     public function test_missions_excel_export_returns_spreadsheet(): void
     {
         $vehicle = FleetTestData::vehicle();

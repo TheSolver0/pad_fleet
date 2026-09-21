@@ -11,19 +11,20 @@ class SinistrePhoto extends Model
 {
     protected $table = 'sinistre_photos';
 
-    protected $fillable = ['sinistre_id', 'file_path', 'original_name'];
+    protected $fillable = ['sinistre_id', 'file_path', 'original_name', 'type'];
 
     public function sinistre(): BelongsTo
     {
         return $this->belongsTo(Sinistre::class);
     }
 
-    public static function storeUpload(Sinistre $sinistre, UploadedFile $file): self
+    public static function storeUpload(Sinistre $sinistre, UploadedFile $file, string $type = 'before'): self
     {
         $path = $file->store('sinistres/' . $sinistre->id, 'public');
         return $sinistre->photos()->create([
             'file_path' => $path,
             'original_name' => $file->getClientOriginalName(),
+            'type' => in_array($type, ['before', 'after'], true) ? $type : 'before',
         ]);
     }
 

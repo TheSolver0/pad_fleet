@@ -46,7 +46,8 @@ class MotorcycleFleet2026Seeder extends Seeder
                     'brand_id' => $model?->brand_id,
                     'vehicle_model_id' => $model?->id,
                     'category' => Vehicle::CATEGORY_MOTO,
-                    'status' => Vehicle::STATUS_IN_USE,
+                    'status' => Vehicle::STATUS_AVAILABLE,
+                    'assigned_direction_id' => $driver?->direction_id,
                     'assigned_driver_id' => $driver?->id,
                     'mileage' => 0,
                     'notes' => trim(implode(' | ', array_filter([

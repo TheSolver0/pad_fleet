@@ -12,7 +12,8 @@ class MotorcycleDriverDisplayTest extends FeatureTestCase
 {
     public function test_motorcycle_table_uses_the_assigned_driver_as_chauffeur(): void
     {
-        $driver = FleetTestData::driver();
+        $direction = FleetTestData::direction();
+        $driver = FleetTestData::driver(['direction_id' => $direction->id]);
         $motorcycle = FleetTestData::vehicle(null, [
             'registration' => 'MOTO-001',
             'category' => Vehicle::CATEGORY_MOTO,
@@ -24,6 +25,8 @@ class MotorcycleDriverDisplayTest extends FeatureTestCase
             ->assertSee('Paul Chauffeur')
             ->call('openEdit', $motorcycle->id)
             ->assertSet('assigned_driver_id', $driver->id)
+            ->set('assigned_driver_id', $driver->id)
+            ->assertSet('assigned_direction_id', $direction->id)
             ->assertDontSee('Assigné à');
     }
 }

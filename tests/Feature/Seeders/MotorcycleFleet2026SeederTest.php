@@ -33,6 +33,7 @@ class MotorcycleFleet2026SeederTest extends TestCase
 
         $vehicle = Vehicle::with('assignedDriver')->where('registration', 'LTMT 405 FD')->firstOrFail();
         $this->assertSame('BARDE DJIDJI B', $vehicle->assignedDriver?->full_name);
+        $this->assertSame(Vehicle::STATUS_AVAILABLE, $vehicle->status);
 
         $this->seed(MotorcycleFleet2026Seeder::class);
         $this->assertSame(44, Vehicle::where('category', Vehicle::CATEGORY_MOTO)->count());

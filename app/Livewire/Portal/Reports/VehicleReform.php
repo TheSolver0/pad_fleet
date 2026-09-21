@@ -3,6 +3,7 @@
 namespace App\Livewire\Portal\Reports;
 
 use App\Models\Vehicle;
+use App\Models\VehicleReform as ReformRecord;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -12,11 +13,43 @@ class VehicleReform extends Component
     public string $filter = 'all'; // all, reformed, near_reform, ok
     public string $vehicle_category = '';
     public string $sort_by = 'reform_urgency'; // reform_urgency, maintenance_cost, cost_ratio
+    public bool $showEditModal = false;
+    public ?int $reform_vehicle_id = null;
+    public string $reform_status = 'proposed';
+    public string $decision_date = '';
+    public string $reason = '';
+    public string $reform_notes = '';
+
+    public function editReform(int $vehicleId): void
+    {
+        abort_unless(auth()->user()?->can('planning-missions'), 403);
+        $record = ReformRecord::where('vehicle_id', $vehicleId)->first();
+        $this->reform_vehicle_id = $vehicleId;
+        $this->reform_status = $record?->status ?? 'proposed';
+        $this->decision_date = $record?->decision_date?->format('Y-m-d') ?? '';
+        $this->reason = $record?->reason ?? '';
+        $this->reform_notes = $record?->notes ?? '';
+        $this->showEditModal = true;
+    }
+
+    public function saveReform(): void
+    {
+        abort_unless(auth()->user()?->can('planning-missions'), 403);
+        $this->validate(['reform_vehicle_id' => 'required|exists:vehicles,id', 'reform_status' => 'required|in:proposed,approved,rejected,completed', 'decision_date' => 'nullable|date', 'reason' => 'nullable|string|max:2000', 'reform_notes' => 'nullable|string|max:5000']);
+        $record = ReformRecord::firstOrNew(['vehicle_id' => $this->reform_vehicle_id]);
+        if (! $record->exists) $record->created_by = auth()->id();
+        $record->fill(['status' => $this->reform_status, 'decision_date' => $this->decision_date ?: null, 'reason' => $this->reason ?: null, 'notes' => $this->reform_notes ?: null]);
+        $record->updated_by = auth()->id();
+        $record->save();
+        $this->showEditModal = false;
+        $this->dispatch('notify', type: 'success', message: 'Réforme enregistrée avec traçabilité.');
+    }
 
     private function computeAllVehiclesData(): array
     {
         $query = Vehicle::with([
             'vehicleModel.brand',
+            'reform.updatedBy:id,name',
             'repairs' => fn ($q) => $q->with(['repairParts', 'expenses']),
         ])->whereNotNull('purchase_date');
 

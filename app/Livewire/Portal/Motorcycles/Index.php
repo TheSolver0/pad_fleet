@@ -148,6 +148,10 @@ class Index extends Component
 
     public function saveMoto(): void
     {
+        $this->status = Vehicle::STATUS_AVAILABLE;
+        if ($this->assigned_driver_id) {
+            $this->assigned_direction_id = Driver::whereKey($this->assigned_driver_id)->value('direction_id');
+        }
         $this->purchase_price = parse_french_number($this->purchase_price) ?? $this->purchase_price;
         $this->validate();
         $data = [
@@ -335,6 +339,13 @@ class Index extends Component
     public function updatedBrandId(): void
     {
         $this->vehicle_model_id = null;
+    }
+
+    public function updatedAssignedDriverId(): void
+    {
+        $this->assigned_direction_id = $this->assigned_driver_id
+            ? Driver::whereKey($this->assigned_driver_id)->value('direction_id')
+            : null;
     }
 
     public function updatedAssignmentType(): void

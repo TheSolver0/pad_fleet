@@ -36,7 +36,8 @@ class Index extends Component
     public ?int $assureur_id = null;
     public string $status = Sinistre::STATUS_DECLARED;
     public string $notes = '';
-    public $photo_file = null;
+    public array $before_photos = [];
+    public array $after_photos = [];
     public $police_report_file = null;
     public ?int $driver_id = null;
 
@@ -131,17 +132,23 @@ class Index extends Component
     public function openPhotoModal(int $id): void
     {
         $this->photoSinistreId = $id;
-        $this->photo_file = null;
+        $this->before_photos = [];
+        $this->after_photos = [];
         $this->showPhotoModal = true;
     }
 
-    public function uploadPhoto(): void
+    public function uploadPhotos(): void
     {
-        $this->validate(['photo_file' => 'required|image|max:5120']);
+        $this->validate([
+            'before_photos.*' => 'image|max:8192',
+            'after_photos.*' => 'image|max:8192',
+        ]);
         $sinistre = Sinistre::findOrFail($this->photoSinistreId);
-        SinistrePhoto::storeUpload($sinistre, $this->photo_file);
-        $this->dispatch('notify', type: 'success', message: 'Photo ajoutée.');
-        $this->photo_file = null;
+        foreach ($this->before_photos as $photo) SinistrePhoto::storeUpload($sinistre, $photo, 'before');
+        foreach ($this->after_photos as $photo) SinistrePhoto::storeUpload($sinistre, $photo, 'after');
+        $this->dispatch('notify', type: 'success', message: 'Photos ajoutées.');
+        $this->before_photos = [];
+        $this->after_photos = [];
     }
 
     public function deletePhoto(int $id): void

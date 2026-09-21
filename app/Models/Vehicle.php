@@ -312,4 +312,9 @@ class Vehicle extends Model
     {
         return $this->hasOne(VehicleInspection::class)->latestOfMany('inspected_at');
     }
+
+    public function reform(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(VehicleReform::class);
+    }
 }

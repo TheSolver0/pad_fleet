@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Portal\Missions\Index as MissionsIndex;
 use App\Models\Mission;
 use App\Models\Direction;
+use App\Models\Vehicle;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTestCase;
 use Tests\Support\FleetTestData;
@@ -162,6 +163,7 @@ class MissionWorkflowTest extends FeatureTestCase
         $vehicle->refresh();
 
         $this->assertSame(Mission::STATUS_COMPLETED, $mission->status);
+        $this->assertSame(Vehicle::STATUS_AVAILABLE, $vehicle->fresh()->status);
         $this->assertSame(300, $mission->distance_km);
         $this->assertSame(5300, $vehicle->mileage);
     }

@@ -53,8 +53,9 @@
                     <form wire:submit="uploadPhoto" class="row g-2 align-items-end mb-2">
                         <div class="col-md-3">
                             <label class="form-label small">Photo</label>
-                            <input type="file" class="form-control form-control-sm" wire:model="photo_file" accept="image/*">
-                            @error('photo_file') <span class="small text-danger">{{ $message }}</span> @enderror
+                            <input type="file" multiple class="form-control form-control-sm" wire:model="photo_files" accept="image/*">
+                            @error('photo_files') <span class="small text-danger">{{ $message }}</span> @enderror
+                            @error('photo_files.*') <span class="small text-danger">{{ $message }}</span> @enderror
                         </div>
                         <div class="col-md-2">
                             <label class="form-label small">Légende</label>

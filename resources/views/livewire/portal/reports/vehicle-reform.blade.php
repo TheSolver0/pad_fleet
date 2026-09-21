@@ -141,6 +141,8 @@
                     <tr class="{{ $row['status'] === 'reformed' ? 'table-danger' : ($row['status'] === 'near_reform' ? 'table-warning' : '') }}">
                         <td>
                             <strong>{{ $v->registration }}</strong>
+                            @if($v->reform)<br><span class="badge bg-secondary">{{ $v->reform->status }}</span>@endif
+                            @can('planning-missions')<button type="button" class="btn btn-sm btn-outline-primary ms-1" wire:click="editReform({{ $v->id }})" title="Modifier la décision"><i class="bi bi-pencil"></i></button>@endcan
                             @if($v->category)
                                 <br><span class="text-muted" style="font-size:0.75em;">{{ $v->category_label }}</span>
                             @endif
@@ -238,6 +240,18 @@
         </div>
         @endif
     </div>
+
+    @if($showEditModal)
+    <div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.45)"><div class="modal-dialog"><form class="modal-content" wire:submit="saveReform">
+        <div class="modal-header"><h5 class="modal-title">Décision de réforme</h5><button type="button" class="btn-close" wire:click="$set('showEditModal', false)"></button></div>
+        <div class="modal-body"><div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Statut</label><select class="form-select" wire:model="reform_status"><option value="proposed">Proposée</option><option value="approved">Approuvée</option><option value="rejected">Refusée</option><option value="completed">Réalisée</option></select></div>
+            <div class="col-md-6"><label class="form-label">Date de décision</label><input type="date" class="form-control" wire:model="decision_date"></div>
+            <div class="col-12"><label class="form-label">Motif</label><textarea class="form-control" wire:model="reason"></textarea></div>
+            <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" wire:model="reform_notes"></textarea></div>
+        </div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" wire:click="$set('showEditModal', false)">Annuler</button><button class="btn btn-primary">Enregistrer</button></div>
+    </form></div></div>
+    @endif
 
     {{-- Bloc explicatif --}}
     <div class="alert alert-info d-flex gap-3 align-items-start">

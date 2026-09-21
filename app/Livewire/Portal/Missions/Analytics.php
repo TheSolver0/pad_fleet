@@ -5,6 +5,7 @@ namespace App\Livewire\Portal\Missions;
 use App\Models\Direction;
 use App\Models\Driver;
 use App\Models\Mission;
+use App\Models\VehicleSchedule;
 use App\Models\Vehicle;
 use App\Models\Department;
 use App\Models\OrgService;
@@ -65,15 +66,33 @@ class Analytics extends Component
         }
 
         $missions = $query->get();
+        $scheduleQuery = VehicleSchedule::query()->whereBetween('start_datetime', [$start, $end]);
+        if ($this->driver_id) $scheduleQuery->where('driver_id', $this->driver_id);
+        if ($this->vehicle_id) $scheduleQuery->where('vehicle_id', $this->vehicle_id);
+        if ($this->destination !== '') $scheduleQuery->where('destination', 'like', '%'.$this->destination.'%');
+        if ($this->status !== '') {
+            $scheduleStatus = match ($this->status) {
+                Mission::STATUS_PROGRAMMED, Mission::STATUS_APPROVED => VehicleSchedule::STATUS_PLANNED,
+                Mission::STATUS_IN_PROGRESS => VehicleSchedule::STATUS_IN_PROGRESS,
+                Mission::STATUS_COMPLETED => VehicleSchedule::STATUS_COMPLETED,
+                Mission::STATUS_CANCELLED => VehicleSchedule::STATUS_CANCELLED,
+                default => null,
+            };
+            $scheduleStatus ? $scheduleQuery->where('status', $scheduleStatus) : $scheduleQuery->whereRaw('1 = 0');
+        }
+        if ($this->direction_id || $this->department_id || $this->org_service_id || $this->demandeur_id || $this->raison !== '' || $this->travel_type !== '') {
+            $scheduleQuery->whereRaw('1 = 0');
+        }
+        $schedules = $scheduleQuery->get();
 
         $countByStatus = [
-            'programmed' => $missions->whereIn('status', [Mission::STATUS_PROGRAMMED, Mission::STATUS_APPROVED])->count(),
-            'in_progress' => $missions->where('status', Mission::STATUS_IN_PROGRESS)->count(),
+            'programmed' => $missions->whereIn('status', [Mission::STATUS_PROGRAMMED, Mission::STATUS_APPROVED])->count() + $schedules->where('status', VehicleSchedule::STATUS_PLANNED)->count(),
+            'in_progress' => $missions->where('status', Mission::STATUS_IN_PROGRESS)->count() + $schedules->where('status', VehicleSchedule::STATUS_IN_PROGRESS)->count(),
             'postponed' => $missions->where('status', Mission::STATUS_POSTPONED)->count(),
-            'completed' => $missions->where('status', Mission::STATUS_COMPLETED)->count(),
+            'completed' => $missions->where('status', Mission::STATUS_COMPLETED)->count() + $schedules->where('status', VehicleSchedule::STATUS_COMPLETED)->count(),
             'pending' => $missions->where('status', Mission::STATUS_PENDING)->count(),
             'rejected' => $missions->where('status', Mission::STATUS_REJECTED)->count(),
-            'cancelled' => $missions->where('status', Mission::STATUS_CANCELLED)->count(),
+            'cancelled' => $missions->where('status', Mission::STATUS_CANCELLED)->count() + $schedules->where('status', VehicleSchedule::STATUS_CANCELLED)->count(),
         ];
 
         $topDrivers = $missions
@@ -150,8 +169,8 @@ class Analytics extends Component
             ->values();
 
         return [
-            'total' => $missions->count(),
-            'distance' => (int) $missions->sum('distance_km'),
+            'total' => $missions->count() + $schedules->count(),
+            'distance' => (int) $missions->sum('distance_km') + (int) $schedules->sum(fn (VehicleSchedule $schedule) => $schedule->actual_distance ?? 0),
             'by_status' => $countByStatus,
             'top_drivers' => $topDrivers,
             'top_vehicles' => $topVehicles,

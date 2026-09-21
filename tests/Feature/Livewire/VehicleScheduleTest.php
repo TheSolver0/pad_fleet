@@ -5,12 +5,32 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Portal\Schedules\Index as SchedulesIndex;
 use App\Models\Driver;
 use App\Models\VehicleSchedule;
+use App\Models\Vehicle;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTestCase;
 use Tests\Support\FleetTestData;
 
 class VehicleScheduleTest extends FeatureTestCase
 {
+    public function test_completed_schedule_makes_vehicle_available_immediately(): void
+    {
+        $vehicle = FleetTestData::vehicle(null, ['status' => Vehicle::STATUS_IN_USE]);
+        $schedule = VehicleSchedule::create([
+            'vehicle_id' => $vehicle->id, 'title' => 'Retour dépôt', 'destination' => 'Douala',
+            'start_datetime' => '2026-09-20 08:00:00', 'end_datetime' => '2026-09-20 10:00:00',
+            'status' => VehicleSchedule::STATUS_IN_PROGRESS, 'mileage_start' => 1000,
+        ]);
+
+        Livewire::test(\App\Livewire\Portal\Schedules\Index::class)
+            ->call('openEdit', $schedule->id)
+            ->set('status', VehicleSchedule::STATUS_COMPLETED)
+            ->set('mileage_end', '1050')
+            ->call('saveSchedule')
+            ->assertHasNoErrors();
+
+        $this->assertSame(Vehicle::STATUS_AVAILABLE, $vehicle->fresh()->status);
+    }
+
     public function test_can_create_vehicle_schedule(): void
     {
         $vehicle = FleetTestData::vehicle();

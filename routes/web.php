@@ -29,6 +29,8 @@ Route::post('/logout', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardIndex::class)->name('dashboard');
     Route::get('/vehicles', \App\Livewire\Portal\Vehicles\Index::class)->name('vehicles.index');
+    Route::get('/vehicles/export/excel', [\App\Http\Controllers\ReportExportController::class, 'fleetCatalogExcel'])->name('vehicles.export.excel');
+    Route::get('/vehicles/{vehicle}/pdf', \App\Http\Controllers\VehiclePdfController::class)->name('vehicles.pdf');
     Route::get('/motorcycles', \App\Livewire\Portal\Motorcycles\Index::class)->name('motorcycles.index');
     Route::get('/carte-grises', \App\Livewire\Portal\CarteGrises\Index::class)->name('carte-grises.index');
     Route::get('/brands', \App\Livewire\Portal\Brands\Index::class)->name('brands.index');

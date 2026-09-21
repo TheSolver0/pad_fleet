@@ -321,8 +321,11 @@ class Index extends Component
 
     public function markInProgress(int $id): void
     {
-        $m = Mission::findOrFail($id);
-        $m->update(['status' => Mission::STATUS_IN_PROGRESS]);
+        $m = Mission::with('vehicle')->findOrFail($id);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($m): void {
+            $m->update(['status' => Mission::STATUS_IN_PROGRESS]);
+            $m->vehicle?->update(['status' => Vehicle::STATUS_IN_USE]);
+        });
         $this->dispatch('notify', type: 'success', message: 'Mission marquée en cours.');
     }
 
@@ -342,12 +345,15 @@ class Index extends Component
 
     public function markCompleted(int $id): void
     {
-        $m = Mission::findOrFail($id);
-        $m->update(['status' => Mission::STATUS_COMPLETED]);
-        $m->computeDistance();
-        if ($m->vehicle && $m->km_return !== null) {
-            $m->vehicle->logMileage($m->km_return, \App\Models\VehicleMileageLog::SOURCE_MISSION, $m->id, auth()->id(), $m->date_end);
-        }
+        $m = Mission::with('vehicle')->findOrFail($id);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($m): void {
+            $m->update(['status' => Mission::STATUS_COMPLETED]);
+            $m->computeDistance();
+            if ($m->vehicle && $m->km_return !== null) {
+                $m->vehicle->logMileage($m->km_return, \App\Models\VehicleMileageLog::SOURCE_MISSION, $m->id, auth()->id(), $m->date_end);
+            }
+            $m->vehicle?->update(['status' => Vehicle::STATUS_AVAILABLE]);
+        });
         $this->dispatch('notify', type: 'success', message: 'Mission marquée terminée.');
     }
 

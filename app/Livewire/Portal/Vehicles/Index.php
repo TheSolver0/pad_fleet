@@ -58,7 +58,7 @@ class Index extends Component
     public $doc_file = null;
     public string $doc_expires_at = '';
 
-    public $photo_file = null;
+    public array $photo_files = [];
     public string $photo_caption = '';
     public string $photo_taken_at = '';
 
@@ -213,7 +213,7 @@ class Index extends Component
         $this->doc_type = VehicleDocument::TYPE_ASSURANCE;
         $this->doc_file = null;
         $this->doc_expires_at = '';
-        $this->photo_file = null;
+        $this->photo_files = [];
         $this->photo_caption = '';
         $this->photo_taken_at = '';
         $this->cg_reference_number = '';
@@ -247,14 +247,17 @@ class Index extends Component
     public function uploadPhoto(): void
     {
         $this->validate([
-            'photo_file' => 'required|image|max:5120',
+            'photo_files' => 'required|array|min:1',
+            'photo_files.*' => 'image|max:5120',
             'photo_caption' => 'nullable|string|max:255',
             'photo_taken_at' => 'nullable|date',
         ]);
         $vehicle = Vehicle::findOrFail($this->docVehicleId);
-        VehiclePhoto::storeUpload($vehicle, $this->photo_file, $this->photo_caption ?: null, $this->photo_taken_at ?: null);
-        $this->dispatch('notify', type: 'success', message: 'Photo ajoutée.');
-        $this->photo_file = null;
+        foreach ($this->photo_files as $photo) {
+            VehiclePhoto::storeUpload($vehicle, $photo, $this->photo_caption ?: null, $this->photo_taken_at ?: null);
+        }
+        $this->dispatch('notify', type: 'success', message: 'Photos ajoutées.');
+        $this->photo_files = [];
         $this->photo_caption = '';
         $this->photo_taken_at = '';
     }

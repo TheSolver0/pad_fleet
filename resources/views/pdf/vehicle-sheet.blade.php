@@ -1,0 +1,12 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
+body{font-family:DejaVu Sans,sans-serif;font-size:11px;color:#263238}h1{font-size:20px;color:#1a5490;margin:0 0 14px}.grid{width:100%;border-collapse:collapse}.grid td,.grid th{border:1px solid #d8dee6;padding:7px;text-align:left}.photos{margin-top:12px}.photo{display:inline-block;width:30%;margin:1%;vertical-align:top}.photo img{width:100%;height:115px;object-fit:cover}.muted{color:#64748b}.section{margin-top:16px;font-size:14px;color:#1a5490}
+</style></head><body>
+@include('pdf.partials.header')
+<h1>Fiche véhicule — {{ $vehicle->registration }}</h1>
+<table class="grid"><tr><th>Marque / modèle</th><td>{{ $vehicle->vehicleModel?->full_name ?? '—' }}</td><th>Catégorie</th><td>{{ $vehicle->category_label ?? '—' }}</td></tr>
+<tr><th>Date d’achat</th><td>{{ $vehicle->purchase_date?->format('d/m/Y') ?? '—' }}</td><th>Prix d’achat</th><td>{{ $vehicle->purchase_price ? number_format($vehicle->purchase_price,0,',',' ').' F' : '—' }}</td></tr>
+<tr><th>Kilométrage</th><td>{{ number_format($vehicle->mileage) }} km</td><th>Statut</th><td>{{ $vehicle->status_label }}</td></tr>
+<tr><th>Chauffeur</th><td>{{ $vehicle->assignedDriver?->full_name ?? '—' }}</td><th>Direction</th><td>{{ $vehicle->assignedDirection?->name ?? $vehicle->assignedDriver?->direction?->name ?? '—' }}</td></tr></table>
+<div class="section">Photos</div><div class="photos">@forelse($vehicle->photos as $photo)<div class="photo"><img src="{{ public_path('storage/'.$photo->file_path) }}"><div>{{ $photo->caption }}</div></div>@empty<span class="muted">Aucune photo.</span>@endforelse</div>
+<div class="section">Documents</div><table class="grid"><tr><th>Type</th><th>Fichier</th><th>Expiration</th></tr>@forelse($vehicle->documents as $doc)<tr><td>{{ $doc->type ?? '—' }}</td><td>{{ $doc->original_name ?? '—' }}</td><td>{{ $doc->expires_at?->format('d/m/Y') ?? '—' }}</td></tr>@empty<tr><td colspan="3">Aucun document.</td></tr>@endforelse</table>
+</body></html>

@@ -73,7 +73,7 @@ class VehicleSchedule extends Model
 
     public function getActualDistanceAttribute(): ?float
     {
-        if ($this->mileage_start && $this->mileage_end) {
+        if ($this->mileage_start !== null && $this->mileage_end !== null && $this->mileage_end >= $this->mileage_start) {
             return $this->mileage_end - $this->mileage_start;
         }
         return null;

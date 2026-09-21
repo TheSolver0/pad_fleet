@@ -10,7 +10,6 @@
             'items'  => [
                 ['route' => 'missions.index',              'label' => 'Déplacements',  'icon' => 'bi bi-calendar3-week'],
                 ['route' => 'missions.analytics',          'label' => 'Analyses déplacements', 'icon' => 'bi bi-graph-up'],
-                ['route' => 'schedules.index',             'label' => 'Déplacements véhicules', 'icon' => 'bi bi-route'],
                 ['route' => 'vehicles.control-sheets',     'label' => 'Fiches de contrôle', 'icon' => 'bi bi-card-checklist'],
                 ['route' => 'city-distances.index',        'label' => 'Distances villes',   'icon' => 'bi bi-signpost-split'],
                 ['route' => 'reports.index',               'label' => 'Rapports',           'icon' => 'bi bi-graph-up-arrow'],

@@ -82,7 +82,7 @@ class Index extends Component
             'purpose_other' => 'nullable|required_if:purpose,autre|string|max:150',
             'status' => 'required|in:planned,in_progress,completed,cancelled',
             'mileage_start' => 'nullable|integer|min:0',
-            'mileage_end' => 'nullable|integer|min:0',
+            'mileage_end' => 'nullable|integer|min:0|gte:mileage_start',
             'fuel_consumed' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'form_doc_rows.*.file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
@@ -179,6 +179,14 @@ class Index extends Component
         } else {
             $schedule = VehicleSchedule::create($data);
             $this->dispatch('notify', type: 'success', message: 'Planning créé.');
+        }
+
+        if ($schedule->vehicle) {
+            $schedule->vehicle->update([
+                'status' => $schedule->status === VehicleSchedule::STATUS_IN_PROGRESS
+                    ? Vehicle::STATUS_IN_USE
+                    : ($schedule->status === VehicleSchedule::STATUS_COMPLETED ? Vehicle::STATUS_AVAILABLE : $schedule->vehicle->status),
+            ]);
         }
 
         // Enregistrer les documents de validation joints au formulaire

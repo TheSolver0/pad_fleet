@@ -10,6 +10,8 @@ use App\Models\Repair;
 use App\Models\RepairPart;
 use App\Models\Sinistre;
 use App\Models\StockMovement;
+use App\Models\Vehicle;
+use App\Models\VehicleSchedule;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -18,6 +20,29 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ReportExportController extends Controller
 {
+    public function fleetCatalogExcel()
+    {
+        $rows = Vehicle::with(['vehicleModel.brand', 'assignedDriver.direction', 'assignedDirection'])
+            ->orderBy('registration')->get()->map(fn (Vehicle $vehicle) => [
+                $vehicle->registration,
+                $vehicle->vehicleModel?->brand?->name ?? '',
+                $vehicle->vehicleModel?->name ?? '',
+                $vehicle->category_label ?? '',
+                $vehicle->purchase_date?->format('d/m/Y') ?? '',
+                (float) ($vehicle->purchase_price ?? 0),
+                (int) $vehicle->mileage,
+                $vehicle->status_label,
+                $vehicle->assignedDriver?->full_name ?? '',
+                $vehicle->assignedDirection?->name ?? $vehicle->assignedDriver?->direction?->name ?? '',
+            ])->all();
+
+        return Excel::download(new TableExport(
+            ['Immatriculation', 'Marque', 'Modèle', 'Catégorie', 'Date achat', 'Prix achat', 'Kilométrage', 'Statut', 'Chauffeur', 'Direction'],
+            $rows,
+            'Catalogue de flotte'
+        ), 'catalogue-flotte-'.now()->format('Ymd').'.xlsx');
+    }
+
     private function getPeriod(Request $request): array
     {
         $startRaw = $request->string('start_date')->toString() ?: now()->startOfMonth()->toDateString();
@@ -112,7 +137,13 @@ class ReportExportController extends Controller
             $m->raison ?? '-',
             (int) ($m->distance_km ?? 0),
             $m->status_label,
-        ])->all();
+        ]);
+        $rows = $rows->concat(VehicleSchedule::with(['vehicle:id,registration', 'driver:id,first_name,last_name'])
+            ->whereBetween('start_datetime', [$start, $end])->get()->map(fn ($schedule) => [
+                $schedule->start_datetime?->format('d/m/Y H:i'), $schedule->end_datetime?->format('d/m/Y H:i'),
+                $schedule->vehicle?->registration ?? '-', $schedule->driver?->full_name ?? '-', $schedule->destination,
+                (int) ($schedule->actual_distance ?? 0), $schedule->status_label,
+            ]))->all();
 
         $stats = [
             'total' => $missions->count(),
@@ -568,7 +599,13 @@ class ReportExportController extends Controller
             $m->destination ?? '-',
             (int) ($m->distance_km ?? 0),
             $m->status_label,
-        ])->all();
+        ]);
+        $rows = $rows->concat(VehicleSchedule::with(['vehicle:id,registration', 'driver:id,first_name,last_name'])
+            ->whereBetween('start_datetime', [$start, $end])->get()->map(fn ($schedule) => [
+                $schedule->start_datetime?->format('d/m/Y H:i'), $schedule->end_datetime?->format('d/m/Y H:i'),
+                $schedule->vehicle?->registration ?? '-', $schedule->driver?->full_name ?? '-', $schedule->destination,
+                (int) ($schedule->actual_distance ?? 0), $schedule->status_label,
+            ]))->all();
 
         return Excel::download(
             new TableExport(['Date depart', 'Date retour', 'Vehicule', 'Chauffeur', 'Destination', 'Distance (km)', 'Statut'], $rows, 'Rapport missions / déplacements'),
@@ -595,7 +632,13 @@ class ReportExportController extends Controller
             $m->destination ?? '-',
             (int) ($m->distance_km ?? 0),
             $m->status_label,
-        ])->all();
+        ]);
+        $rows = $rows->concat(VehicleSchedule::with(['vehicle:id,registration', 'driver:id,first_name,last_name'])
+            ->whereBetween('start_datetime', [$start, $end])->get()->map(fn ($schedule) => [
+                $schedule->start_datetime?->format('d/m/Y H:i'), $schedule->end_datetime?->format('d/m/Y H:i'),
+                $schedule->vehicle?->registration ?? '-', $schedule->driver?->full_name ?? '-', $schedule->destination,
+                (int) ($schedule->actual_distance ?? 0), $schedule->status_label,
+            ]))->all();
 
         $pdf = Pdf::loadView('pdf.table-report', [
             'title' => 'Rapport missions / déplacements',

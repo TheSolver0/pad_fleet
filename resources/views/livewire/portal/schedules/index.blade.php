@@ -1,5 +1,9 @@
 <div>
-    <p class="section-label">Déplacements véhicules — Trajets planifiés, destinations, kilométrage et documents (distinct du Déplacements)</p>
+    <div class="btn-group btn-group-sm mb-3" role="navigation" aria-label="Sources des déplacements">
+        <a href="{{ route('deplacements.index') }}" class="btn btn-outline-primary"><i class="bi bi-calendar3-week me-1"></i>Déplacements</a>
+        <a href="{{ route('schedules.index') }}" class="btn btn-primary"><i class="bi bi-route me-1"></i>Planification véhicules</a>
+    </div>
+    <p class="section-label">Déplacements — Planification véhicules, destinations, kilométrage et documents</p>
 
     <div class="activity-card mb-4">
         <div class="activity-card-header">
