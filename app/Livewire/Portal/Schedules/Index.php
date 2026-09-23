@@ -182,6 +182,15 @@ class Index extends Component
         }
 
         if ($schedule->vehicle) {
+            if ($schedule->status === VehicleSchedule::STATUS_COMPLETED && $schedule->mileage_end !== null) {
+                $schedule->vehicle->logMileage(
+                    (int) $schedule->mileage_end,
+                    \App\Models\VehicleMileageLog::SOURCE_SCHEDULE,
+                    $schedule->id,
+                    auth()->id(),
+                    $schedule->end_datetime
+                );
+            }
             $schedule->vehicle->update([
                 'status' => $schedule->status === VehicleSchedule::STATUS_IN_PROGRESS
                     ? Vehicle::STATUS_IN_USE

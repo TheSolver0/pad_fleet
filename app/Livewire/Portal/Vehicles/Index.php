@@ -224,6 +224,17 @@ class Index extends Component
         $this->showDocModal = true;
     }
 
+    public function openDocumentsFromEdit(): void
+    {
+        if (! $this->editingId) {
+            return;
+        }
+
+        $vehicleId = $this->editingId;
+        $this->showFormModal = false;
+        $this->openDocModal($vehicleId);
+    }
+
     public function uploadDocument(): void
     {
         $this->validate([
@@ -461,7 +472,15 @@ class Index extends Component
 
     public function render(): View
     {
-        $query = Vehicle::query()->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedPerson:id,name']);
+        $query = Vehicle::query()->with([
+            'vehicleModel.brand:id,name',
+            'garage:id,name',
+            'assignedPerson:id,name,direction_id',
+            'assignedPerson.direction:id,name',
+            'assignedDriver:id,first_name,last_name,direction_id',
+            'assignedDriver.direction:id,name',
+            'assignedDirection:id,name',
+        ]);
         if ($this->search !== '') {
             $query->where(function ($q) {
                 $q->where('registration', 'like', '%' . $this->search . '%')
@@ -481,7 +500,7 @@ class Index extends Component
             ? VehicleModel::where('brand_id', $this->brand_id)->orderBy('name')->get(['id', 'name', 'brand_id'])
             : collect();
         $persons = Person::orderBy('name')->get(['id', 'name']);
-        $docVehicle = $this->docVehicleId ? Vehicle::with(['documents', 'photos', 'carteGrises', 'mileageLogs.recordedByUser'])->find($this->docVehicleId) : null;
+        $docVehicle = $this->docVehicleId ? Vehicle::with(['documents', 'photos', 'carteGrises', 'mileageLogs.recordedByUser', 'assignedPerson.direction', 'assignedDriver.direction', 'assignedDirection'])->find($this->docVehicleId) : null;
         $directions = Direction::orderBy('name')->get(['id', 'name']);
         $departments = Department::when($this->quick_direction_id, fn ($q) => $q->where('direction_id', $this->quick_direction_id))
             ->orderBy('name')

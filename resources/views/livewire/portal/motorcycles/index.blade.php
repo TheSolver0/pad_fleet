@@ -42,6 +42,7 @@
                         <th>Valeur vénale</th>
                         <th>KM</th>
                         <th>Chauffeur</th>
+                        <th>Direction</th>
                         <th>Période</th>
                         <th>Statut</th>
                         <th class="text-end">Actions</th>
@@ -62,6 +63,7 @@
                                     —
                                 @endif
                             </td>
+                            <td class="small">{{ $v->assignedDirection?->name ?? $v->assignedDriver?->direction?->name ?? '—' }}</td>
                             <td class="small">{{ $v->assignment_period_label ?? '—' }}</td>
                             <td>
                                 @php
@@ -89,7 +91,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-4">Aucune moto. Cliquez sur « Nouvelle moto » pour ajouter.</td>
+                            <td colspan="10" class="text-center text-muted py-4">Aucune moto. Cliquez sur « Nouvelle moto » pour ajouter.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -118,6 +120,7 @@
                                 <li><span class="text-muted">Valeur vénale:</span> {{ $v->venal_value ? format_money($v->venal_value, 0) . ' F' : '—' }}</li>
                                 <li><span class="text-muted">KM:</span> {{ format_number($v->mileage, 0) }}</li>
                                 <li><span class="text-muted">Chauffeur:</span> {{ $v->assignedDriver?->full_name ?? '—' }}</li>
+                                <li><span class="text-muted">Direction:</span> {{ $v->assignedDirection?->name ?? $v->assignedDriver?->direction?->name ?? '—' }}</li>
                             </ul>
                         </div>
                         <div class="card-footer bg-transparent border-0 pt-0 d-flex flex-wrap gap-1">

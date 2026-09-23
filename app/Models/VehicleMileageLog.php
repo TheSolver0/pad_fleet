@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class VehicleMileageLog extends Model
 {
     public const SOURCE_MISSION = 'mission';
+    public const SOURCE_SCHEDULE = 'schedule';
     public const SOURCE_CONTROL_SHEET = 'control_sheet';
     public const SOURCE_REPAIR = 'repair';
     public const SOURCE_MANUAL = 'manual';
@@ -38,6 +39,7 @@ class VehicleMileageLog extends Model
     {
         return match ($this->source) {
             self::SOURCE_MISSION => 'Mission',
+            self::SOURCE_SCHEDULE => 'Déplacement planifié',
             self::SOURCE_CONTROL_SHEET => 'Fiche de contrôle',
             self::SOURCE_REPAIR => 'Réparation',
             self::SOURCE_MANUAL => 'Saisie manuelle',

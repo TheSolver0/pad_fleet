@@ -9,7 +9,7 @@ class VehiclePdfController extends Controller
 {
     public function __invoke(Vehicle $vehicle)
     {
-        $vehicle->load(['vehicleModel.brand', 'garage', 'assignedPerson', 'assignedDriver.direction', 'assignedDirection', 'documents', 'photos', 'carteGrises', 'mileageLogs']);
+        $vehicle->load(['vehicleModel.brand', 'garage', 'assignedPerson.direction', 'assignedDriver.direction', 'assignedDirection', 'documents', 'photos', 'carteGrises', 'mileageLogs']);
 
         return Pdf::loadView('pdf.vehicle-sheet', compact('vehicle'))
             ->setPaper('a4', 'portrait')

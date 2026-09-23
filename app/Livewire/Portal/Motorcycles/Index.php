@@ -424,7 +424,13 @@ class Index extends Component
     {
         $query = Vehicle::query()
             ->where('category', Vehicle::CATEGORY_MOTO)
-            ->with(['vehicleModel.brand:id,name', 'garage:id,name', 'assignedDriver:id,first_name,last_name']);
+            ->with([
+                'vehicleModel.brand:id,name',
+                'garage:id,name',
+                'assignedDirection:id,name',
+                'assignedDriver:id,first_name,last_name,direction_id',
+                'assignedDriver.direction:id,name',
+            ]);
 
         if ($this->search !== '') {
             $query->where(function ($q) {

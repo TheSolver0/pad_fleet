@@ -186,6 +186,11 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                    @if($editingId)
+                        <button type="button" class="btn btn-outline-primary me-auto" wire:click="openDocumentsFromEdit">
+                            <i class="bi bi-folder2-open me-1"></i> Consulter les fichiers existants
+                        </button>
+                    @endif
                     <button type="button" class="btn btn-outline-secondary" wire:click="closeFormModal">Annuler</button>
                     <button type="submit" class="btn btn-primary">{{ $editingId ? 'Enregistrer' : 'Créer' }}</button>
                 </div>

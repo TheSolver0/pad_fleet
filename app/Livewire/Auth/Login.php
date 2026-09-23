@@ -4,7 +4,6 @@ namespace App\Livewire\Auth;
 
 use App\Models\User;
 use App\Services\AuditLogger;
-use App\Services\LoginRateLimiter;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Component;
@@ -29,29 +28,8 @@ class Login extends Component
         'password.required'   => 'Le mot de passe est requis.',
     ];
 
-    public function getRateLimiter(): LoginRateLimiter
-    {
-        return LoginRateLimiter::forIp(request()->ip());
-    }
-
-    public function getLockedUntilMessageProperty(): ?string
-    {
-        $limiter = $this->getRateLimiter();
-        if (!$limiter->isLocked()) {
-            return null;
-        }
-        return 'Trop de tentatives. Réessayez dans ' . $limiter->formatRemainingTime() . '.';
-    }
-
     public function login(): mixed
     {
-        $limiter = $this->getRateLimiter();
-
-        if ($limiter->isLocked()) {
-            $this->addError('identifier', $this->getLockedUntilMessageProperty());
-            return null;
-        }
-
         $this->validate();
 
         $user = User::where('matricule', $this->identifier)
@@ -69,13 +47,11 @@ class Login extends Component
         }
 
         if (!$user || !Hash::check($this->password, $user->password)) {
-            $limiter->recordFailedAttempt();
             AuditLogger::logLoginFailed($this->identifier, 'Matricule/email ou mot de passe incorrect.');
             $this->addError('identifier', 'Matricule/email ou mot de passe incorrect.');
             return null;
         }
 
-        $limiter->clear();
         Auth::login($user, $this->remember);
         AuditLogger::logLogin($user);
 

@@ -72,7 +72,10 @@ class VehicleReform extends Component
                 $totalMaintenance += $repair->expenses->sum('amount');
             }
 
-            if ($vehicle->shouldBeReformed()) {
+            $hasActiveReform = $vehicle->reform
+                && in_array($vehicle->reform->status, ['proposed', 'approved', 'completed'], true);
+
+            if ($hasActiveReform || $vehicle->status === Vehicle::STATUS_OUT_OF_SERVICE || $vehicle->shouldBeReformed()) {
                 $status = 'reformed';
             } elseif ($vehicle->isNearReform()) {
                 $status = 'near_reform';

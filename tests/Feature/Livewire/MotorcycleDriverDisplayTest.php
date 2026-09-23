@@ -22,6 +22,8 @@ class MotorcycleDriverDisplayTest extends FeatureTestCase
 
         Livewire::test(Index::class)
             ->assertSee('Chauffeur')
+            ->assertSee('Direction')
+            ->assertSee($direction->name)
             ->assertSee('Paul Chauffeur')
             ->call('openEdit', $motorcycle->id)
             ->assertSet('assigned_driver_id', $driver->id)

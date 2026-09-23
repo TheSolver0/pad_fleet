@@ -212,13 +212,22 @@ class Vehicle extends Model
      */
     public function logMileage(int $mileage, string $source, ?int $sourceId = null, ?int $recordedBy = null, ?\Carbon\Carbon $recordedAt = null): void
     {
-        $this->mileageLogs()->create([
+        $attributes = [
             'mileage' => $mileage,
             'source' => $source,
             'source_id' => $sourceId,
             'recorded_at' => $recordedAt ?? now(),
             'recorded_by' => $recordedBy,
-        ]);
+        ];
+
+        if ($sourceId !== null) {
+            $this->mileageLogs()->updateOrCreate(
+                ['source' => $source, 'source_id' => $sourceId],
+                $attributes
+            );
+        } else {
+            $this->mileageLogs()->create($attributes);
+        }
 
         if ($this->mileage === null || $mileage > $this->mileage) {
             $this->update(['mileage' => $mileage]);

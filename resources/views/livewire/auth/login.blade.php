@@ -14,13 +14,6 @@
                 <p class="sub">Connexion à votre espace</p>
             </div>
 
-            @if ($this->locked_until_message)
-                <div class="alert alert-warning mb-3 py-3" role="alert">
-                    <i class="bi bi-clock-history me-2"></i>
-                    {{ $this->locked_until_message }}
-                </div>
-            @endif
-
             <form wire:submit="login">
                 <div class="mb-3">
                     <label class="form-label" for="identifier">Matricule ou Email</label>

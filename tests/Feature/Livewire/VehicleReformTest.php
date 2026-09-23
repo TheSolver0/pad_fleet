@@ -10,6 +10,21 @@ use Tests\Support\FleetTestData;
 
 class VehicleReformTest extends FeatureTestCase
 {
+    public function test_an_active_reform_decision_overrides_age_compliance(): void
+    {
+        $vehicle = FleetTestData::vehicle(null, ['purchase_date' => '2019-05-10']);
+        ReformRecord::create([
+            'vehicle_id' => $vehicle->id,
+            'status' => 'proposed',
+            'created_by' => $this->user->id,
+            'updated_by' => $this->user->id,
+        ]);
+
+        Livewire::test(VehicleReform::class)
+            ->assertSee($vehicle->registration)
+            ->assertSee('En réforme');
+    }
+
     public function test_reform_decision_can_be_edited_with_user_traceability(): void
     {
         $this->user = FleetTestData::userWithPermission('planning-missions');

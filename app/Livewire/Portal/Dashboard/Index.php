@@ -10,6 +10,7 @@ use App\Models\Repair;
 use App\Models\RepairPart;
 use App\Models\Sinistre;
 use App\Models\Vehicle;
+use App\Models\VehicleSchedule;
 use Livewire\Component;
 
 class Index extends Component
@@ -413,9 +414,16 @@ class Index extends Component
     public function getQuickStats(): array
     {
         $totalMissionsKm = Mission::whereIn('status', [Mission::STATUS_COMPLETED])
-           // ->whereMonth('date_end', now()->month)
-           // ->whereYear('date_end', now()->year)
+            ->whereMonth('date_end', now()->month)
+            ->whereYear('date_end', now()->year)
             ->sum('distance_km');
+
+        $totalSchedulesKm = VehicleSchedule::query()
+            ->where('status', VehicleSchedule::STATUS_COMPLETED)
+            ->whereMonth('end_datetime', now()->month)
+            ->whereYear('end_datetime', now()->year)
+            ->get(['mileage_start', 'mileage_end'])
+            ->sum(fn (VehicleSchedule $schedule) => $schedule->actual_distance ?? 0);
 
         $baseRepairs = Repair::whereMonth('completed_at', now()->month)
             ->whereYear('completed_at', now()->year)
@@ -425,7 +433,7 @@ class Index extends Component
         $repairCostExternal = (clone $baseRepairs)->where('type', Repair::TYPE_EXTERNAL)->sum('cost');
 
         return [
-            'km_this_month' => (int) $totalMissionsKm,
+            'km_this_month' => (int) $totalMissionsKm + (int) $totalSchedulesKm,
             'repair_cost_this_month' => round((float) $repairCostInternal + (float) $repairCostExternal, 0),
             'repair_cost_internal_this_month' => round((float) $repairCostInternal, 0),
             'repair_cost_external_this_month' => round((float) $repairCostExternal, 0),
