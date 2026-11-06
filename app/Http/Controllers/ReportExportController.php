@@ -20,10 +20,33 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class ReportExportController extends Controller
 {
-    public function fleetCatalogExcel()
+    private function fleetCatalogQuery(Request $request)
     {
-        $rows = Vehicle::with(['vehicleModel.brand', 'assignedDriver.direction', 'assignedDirection'])
-            ->orderBy('registration')->get()->map(fn (Vehicle $vehicle) => [
+        $isMotorcycleList = $request->route('fleet') === 'motorcycles';
+        $query = $isMotorcycleList ? Vehicle::motorcycles() : Vehicle::automobiles();
+
+        $search = trim($request->string('search')->toString());
+        if ($search !== '') {
+            $query->where(function ($query) use ($search): void {
+                $query->where('registration', 'like', '%'.$search.'%')
+                    ->orWhereHas('vehicleModel', function ($modelQuery) use ($search): void {
+                        $modelQuery->where('name', 'like', '%'.$search.'%')
+                            ->orWhereHas('brand', fn ($brandQuery) => $brandQuery->where('name', 'like', '%'.$search.'%'));
+                    });
+            });
+        }
+
+        $status = trim($request->string('status_filter')->toString());
+        if (in_array($status, [Vehicle::STATUS_AVAILABLE, Vehicle::STATUS_IN_USE, Vehicle::STATUS_REPAIR, Vehicle::STATUS_OUT_OF_SERVICE], true)) {
+            $query->where('status', $status);
+        }
+
+        return $query->with(['vehicleModel.brand', 'assignedDriver.direction', 'assignedDirection'])->orderBy('registration');
+    }
+
+    private function fleetCatalogRows(Request $request): array
+    {
+        return $this->fleetCatalogQuery($request)->get()->map(fn (Vehicle $vehicle) => [
                 $vehicle->registration,
                 $vehicle->vehicleModel?->brand?->name ?? '',
                 $vehicle->vehicleModel?->name ?? '',
@@ -35,12 +58,34 @@ class ReportExportController extends Controller
                 $vehicle->assignedDriver?->full_name ?? '',
                 $vehicle->assignedDirection?->name ?? $vehicle->assignedDriver?->direction?->name ?? '',
             ])->all();
+    }
+
+    public function fleetCatalogExcel(Request $request)
+    {
+        $isMotorcycleList = $request->route('fleet') === 'motorcycles';
+        $rows = $this->fleetCatalogRows($request);
 
         return Excel::download(new TableExport(
             ['Immatriculation', 'Marque', 'Modèle', 'Catégorie', 'Date achat', 'Prix achat', 'Kilométrage', 'Statut', 'Chauffeur', 'Direction'],
             $rows,
-            'Catalogue de flotte'
-        ), 'catalogue-flotte-'.now()->format('Ymd').'.xlsx');
+            $isMotorcycleList ? 'Catalogue motos' : 'Catalogue véhicules'
+        ), ($isMotorcycleList ? 'catalogue-motos-' : 'catalogue-vehicules-').now()->format('Ymd').'.xlsx');
+    }
+
+    public function fleetCatalogPdf(Request $request)
+    {
+        $isMotorcycleList = $request->route('fleet') === 'motorcycles';
+        $pdf = Pdf::loadView('pdf.table-report', [
+            'title' => $isMotorcycleList ? 'Catalogue des motos' : 'Catalogue des véhicules',
+            'start_date' => null,
+            'end_date' => null,
+            'vehicle_category' => '',
+            'generated_at' => now(),
+            'headers' => ['Immatriculation', 'Marque', 'Modèle', 'Catégorie', 'Date achat', 'Prix achat', 'Kilométrage', 'Statut', 'Chauffeur', 'Direction'],
+            'rows' => $this->fleetCatalogRows($request),
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download(($isMotorcycleList ? 'catalogue-motos-' : 'catalogue-vehicules-').now()->format('Ymd').'.pdf');
     }
 
     private function getPeriod(Request $request): array
@@ -89,6 +134,7 @@ class ReportExportController extends Controller
     {
         [$start, $end, $startDate, $endDate] = $this->getPeriod($request);
         $driverId = (int) $request->query('driver_id', 0);
+        $technicianId = (int) $request->query('technician_id', 0);
         $directionId = (int) $request->query('direction_id', 0);
         $status = trim((string) $request->query('status', ''));
         $vehicleId = (int) $request->query('vehicle_id', 0);
@@ -105,6 +151,9 @@ class ReportExportController extends Controller
 
         if ($driverId > 0) {
             $query->where('driver_id', $driverId);
+        }
+        if ($technicianId > 0) {
+            $query->whereHas('technicians', fn ($q) => $q->whereKey($technicianId));
         }
         if ($directionId > 0) {
             $query->whereHas('demandeur', fn ($q) => $q->where('direction_id', $directionId));
@@ -239,8 +288,8 @@ class ReportExportController extends Controller
     private function fleetSituationRows(): array
     {
         $categories = [
-            'Véhicules' => \App\Models\Vehicle::where('category', '!=', \App\Models\Vehicle::CATEGORY_MOTO),
-            'Motos' => \App\Models\Vehicle::where('category', \App\Models\Vehicle::CATEGORY_MOTO),
+            'Véhicules' => \App\Models\Vehicle::automobiles(),
+            'Motos' => \App\Models\Vehicle::motorcycles(),
         ];
 
         $rows = [];

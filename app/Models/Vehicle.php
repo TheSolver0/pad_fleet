@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use InvalidArgumentException;
 
 class Vehicle extends Model
 {
@@ -48,6 +50,16 @@ class Vehicle extends Model
             self::CATEGORY_MOTO => 'Moto / Deux-roues',
             self::CATEGORY_OTHER => 'Autre',
         ];
+    }
+
+    /** Categories available when managing automobiles (motorcycles have their own module). */
+    public static function automobileCategoryOptions(): array
+    {
+        return array_filter(
+            self::categoryOptions(),
+            fn (string $category): bool => $category !== self::CATEGORY_MOTO,
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     public function getCategoryLabelAttribute(): ?string
@@ -122,7 +134,8 @@ class Vehicle extends Model
     private const VENAL_DEPRECIATION_YEARS = 8;
 
     /** Années avant mise à la réforme (généralement 10-15 ans) */
-    private const REFORM_YEARS = 12;
+    /** PAD operational threshold used by the reform workflow. */
+    public const REFORM_YEARS = 5;
 
     protected $fillable = [
         'registration', 'vehicle_model_id', 'brand_id', 'category', 'purchase_date', 'purchase_price',
@@ -203,20 +216,62 @@ class Vehicle extends Model
 
     public function mileageLogs(): HasMany
     {
-        return $this->hasMany(VehicleMileageLog::class)->orderByDesc('recorded_at');
+        return $this->hasMany(VehicleMileageLog::class)->orderByDesc('recorded_at')->orderByDesc('id');
+    }
+
+    public function scopeAutomobiles(Builder $query): Builder
+    {
+        return $query->where(function (Builder $query): void {
+            $query->whereNull('category')->orWhere('category', '!=', self::CATEGORY_MOTO);
+        });
+    }
+
+    public function scopeMotorcycles(Builder $query): Builder
+    {
+        return $query->where('category', self::CATEGORY_MOTO);
+    }
+
+    /** The current odometer is the newest valid reading, not the highest value ever entered. */
+    public function currentMileage(): int
+    {
+        return (int) ($this->mileageLogs()->value('mileage') ?? $this->mileage ?? 0);
     }
 
     /**
      * Enregistre un relevé de kilométrage dans la fiche de vie du véhicule.
-     * Met à jour le kilométrage courant du véhicule uniquement s'il progresse.
+     * Refuses readings that break the chronological odometer history, then mirrors
+     * the latest valid reading on vehicles.mileage for existing displays/exports.
      */
     public function logMileage(int $mileage, string $source, ?int $sourceId = null, ?int $recordedBy = null, ?\Carbon\Carbon $recordedAt = null): void
     {
+        if ($mileage < 0) {
+            throw new InvalidArgumentException('Le kilométrage ne peut pas être négatif.');
+        }
+
+        $recordedAt ??= now();
+        $sameSource = $sourceId === null
+            ? null
+            : $this->mileageLogs()->where('source', $source)->where('source_id', $sourceId)->first();
+
+        $history = $this->mileageLogs()
+            ->when($sameSource, fn (Builder $query) => $query->whereKeyNot($sameSource->id));
+
+        $previous = (clone $history)
+            ->where('recorded_at', '<=', $recordedAt)
+            ->orderByDesc('recorded_at')->orderByDesc('id')->first();
+        $next = (clone $history)
+            ->where('recorded_at', '>', $recordedAt)
+            ->orderBy('recorded_at')->orderBy('id')->first();
+
+        if (($previous && $mileage < $previous->mileage) || ($next && $mileage > $next->mileage)) {
+            throw new InvalidArgumentException('Le relevé est incohérent avec les relevés kilométriques existants.');
+        }
+
         $attributes = [
             'mileage' => $mileage,
             'source' => $source,
             'source_id' => $sourceId,
-            'recorded_at' => $recordedAt ?? now(),
+            'recorded_at' => $recordedAt,
             'recorded_by' => $recordedBy,
         ];
 
@@ -229,9 +284,7 @@ class Vehicle extends Model
             $this->mileageLogs()->create($attributes);
         }
 
-        if ($this->mileage === null || $mileage > $this->mileage) {
-            $this->update(['mileage' => $mileage]);
-        }
+        $this->update(['mileage' => $this->currentMileage()]);
     }
 
     /** Calcule la valeur vénale par amortissement linéaire (sur 8 ans par défaut). */
@@ -308,6 +361,15 @@ class Vehicle extends Model
         static::saving(function (self $vehicle) {
             if ($vehicle->isDirty(['purchase_date', 'purchase_price']) && $vehicle->purchase_price && $vehicle->purchase_date) {
                 $vehicle->venal_value = $vehicle->computeVenalValue();
+            }
+        });
+        static::created(function (self $vehicle): void {
+            $isMoto = $vehicle->category === self::CATEGORY_MOTO;
+            app(\App\Services\FleetNotificationService::class)->notify('vehicle-created-'.$vehicle->id, ($isMoto ? 'Nouvelle moto enregistrée : ' : 'Nouveau véhicule enregistré : ').$vehicle->registration, route($isMoto ? 'motorcycles.index' : 'vehicles.index'), 'success');
+        });
+        static::updated(function (self $vehicle): void {
+            if ($vehicle->wasChanged('status')) {
+                app(\App\Services\FleetNotificationService::class)->notify('vehicle-status-'.$vehicle->id.'-'.$vehicle->updated_at?->timestamp, 'Statut modifié pour '.$vehicle->registration.' : '.$vehicle->status_label, route('vehicles.index', ['status_filter' => $vehicle->status]), 'info');
             }
         });
     }

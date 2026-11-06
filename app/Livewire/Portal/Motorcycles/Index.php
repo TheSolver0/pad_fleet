@@ -62,6 +62,9 @@ class Index extends Component
     public string $doc_type = VehicleDocument::TYPE_ASSURANCE;
     public $doc_file = null;
     public string $doc_expires_at = '';
+    public string $doc_issued_at = '';
+    public string $doc_insurance_company = '';
+    public string $doc_policy_number = '';
 
     public $photo_file = null;
     public string $photo_caption = '';
@@ -109,7 +112,7 @@ class Index extends Component
             'notes' => 'nullable|string',
             'new_photos.*' => 'nullable|image|max:5120',
             'new_documents.*' => 'nullable|file|max:10240',
-            'new_document_type' => 'nullable|string|in:assurance,carte_grise,autre',
+            'new_document_type' => 'nullable|string|in:assurance,carte_grise,note_validation,autre',
         ];
     }
 
@@ -122,7 +125,7 @@ class Index extends Component
 
     public function openEdit(int $id): void
     {
-        $v = Vehicle::with('vehicleModel.brand')->where('category', Vehicle::CATEGORY_MOTO)->findOrFail($id);
+        $v = Vehicle::motorcycles()->with('vehicleModel.brand')->findOrFail($id);
         $this->editingId = $v->id;
         $this->registration = $v->registration;
         $this->vehicle_model_id = $v->vehicle_model_id;
@@ -175,11 +178,23 @@ class Index extends Component
             'notes' => $this->notes ?: null,
         ];
         if ($this->editingId) {
-            $vehicle = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->findOrFail($this->editingId);
-            $vehicle->update($data);
+            $vehicle = Vehicle::motorcycles()->findOrFail($this->editingId);
+            $previousMileage = $vehicle->currentMileage();
+            if ($previousMileage !== $data['mileage']) {
+                try {
+                    $vehicle->logMileage($data['mileage'], \App\Models\VehicleMileageLog::SOURCE_MANUAL, null, auth()->id());
+                } catch (\InvalidArgumentException $exception) {
+                    $this->addError('mileage', $exception->getMessage());
+                    return;
+                }
+            }
+            $vehicle->update(array_merge(array_diff_key($data, ['mileage' => true]), ['mileage' => $vehicle->currentMileage()]));
             $this->dispatch('notify', type: 'success', message: 'Moto mise à jour.');
         } else {
-            $vehicle = Vehicle::create($data);
+            $vehicle = Vehicle::create(array_merge(array_diff_key($data, ['mileage' => true]), ['mileage' => 0]));
+            if ($data['mileage'] > 0) {
+                $vehicle->logMileage($data['mileage'], \App\Models\VehicleMileageLog::SOURCE_MANUAL, null, auth()->id());
+            }
             $this->dispatch('notify', type: 'success', message: 'Moto créée.');
         }
 
@@ -211,6 +226,9 @@ class Index extends Component
         $this->doc_type = VehicleDocument::TYPE_ASSURANCE;
         $this->doc_file = null;
         $this->doc_expires_at = '';
+        $this->doc_issued_at = '';
+        $this->doc_insurance_company = '';
+        $this->doc_policy_number = '';
         $this->photo_file = null;
         $this->photo_caption = '';
         $this->photo_taken_at = '';
@@ -225,15 +243,21 @@ class Index extends Component
     public function uploadDocument(): void
     {
         $this->validate([
-            'doc_type' => 'required|in:assurance,carte_grise,autre',
+            'doc_type' => 'required|in:assurance,carte_grise,note_validation,autre',
             'doc_file' => 'required|file|max:10240',
             'doc_expires_at' => 'nullable|date',
+            'doc_issued_at' => 'nullable|date|before_or_equal:doc_expires_at',
+            'doc_insurance_company' => 'nullable|string|max:255',
+            'doc_policy_number' => 'nullable|string|max:100',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
-        VehicleDocument::storeUpload($vehicle, $this->doc_file, $this->doc_type, $this->doc_expires_at ?: null);
+        $vehicle = Vehicle::motorcycles()->findOrFail($this->docVehicleId);
+        VehicleDocument::storeUpload($vehicle, $this->doc_file, $this->doc_type, $this->doc_expires_at ?: null, $this->doc_issued_at ?: null, $this->doc_insurance_company ?: null, $this->doc_policy_number ?: null);
         $this->dispatch('notify', type: 'success', message: 'Document ajouté.');
         $this->doc_file = null;
         $this->doc_expires_at = '';
+        $this->doc_issued_at = '';
+        $this->doc_insurance_company = '';
+        $this->doc_policy_number = '';
     }
 
     public function deleteDocument(int $id): void
@@ -249,7 +273,7 @@ class Index extends Component
             'photo_caption' => 'nullable|string|max:255',
             'photo_taken_at' => 'nullable|date',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
+        $vehicle = Vehicle::motorcycles()->findOrFail($this->docVehicleId);
         VehiclePhoto::storeUpload($vehicle, $this->photo_file, $this->photo_caption ?: null, $this->photo_taken_at ?: null);
         $this->dispatch('notify', type: 'success', message: 'Photo ajoutée.');
         $this->photo_file = null;
@@ -272,7 +296,7 @@ class Index extends Component
             'cg_file' => 'nullable|file|max:10240',
             'cg_notes' => 'nullable|string',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
+        $vehicle = Vehicle::motorcycles()->findOrFail($this->docVehicleId);
         VehicleCarteGrise::createForVehicle($vehicle, [
             'reference_number' => $this->cg_reference_number ?: null,
             'issued_at' => $this->cg_issued_at ?: null,
@@ -302,7 +326,7 @@ class Index extends Component
     public function deleteMoto(): void
     {
         if ($this->editingId) {
-            Vehicle::where('category', Vehicle::CATEGORY_MOTO)->findOrFail($this->editingId)->delete();
+            Vehicle::motorcycles()->findOrFail($this->editingId)->delete();
             $this->dispatch('notify', type: 'success', message: 'Moto supprimée.');
         }
         $this->showDeleteModal = false;
@@ -422,8 +446,7 @@ class Index extends Component
 
     public function render(): View
     {
-        $query = Vehicle::query()
-            ->where('category', Vehicle::CATEGORY_MOTO)
+        $query = Vehicle::motorcycles()
             ->with([
                 'vehicleModel.brand:id,name',
                 'garage:id,name',
@@ -451,7 +474,7 @@ class Index extends Component
             ? VehicleModel::where('brand_id', $this->brand_id)->orderBy('name')->get(['id', 'name', 'brand_id'])
             : collect();
         $persons = Person::orderBy('name')->get(['id', 'name']);
-        $docVehicle = $this->docVehicleId ? Vehicle::with(['documents', 'photos', 'carteGrises'])->find($this->docVehicleId) : null;
+        $docVehicle = $this->docVehicleId ? Vehicle::motorcycles()->with(['documents', 'photos', 'carteGrises'])->find($this->docVehicleId) : null;
         $departments = Department::orderBy('name')->get();
         $directions = Direction::orderBy('name')->get(['id', 'name']);
         $orgServices = OrgService::orderBy('name')->get(['id', 'name']);

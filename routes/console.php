@@ -404,6 +404,13 @@ Artisan::command('reports:send-automatic
 Schedule::command('reports:send-automatic --period=weekly')->weeklyOn(5, '17:00');
 Schedule::command('reports:send-automatic --period=monthly')->monthlyOn(27, '17:00');
 
+Artisan::command('notifications:documents-expiring {--days=30}', function () {
+    $count = app(\App\Services\FleetNotificationService::class)->notifyExpiringDocuments((int) $this->option('days'));
+    $this->info("Documents contrôlés : {$count}");
+})->purpose('Create persistent notifications for expiring vehicle documents');
+
+Schedule::command('notifications:documents-expiring')->dailyAt('07:00');
+
 Artisan::command('fictive:seed-reports {--years=5 : Number of years to generate} {--reset : Purge previous fictive dataset before seeding}', function () {
     $years = (int) $this->option('years');
     $reset = (bool) $this->option('reset');

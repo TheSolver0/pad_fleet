@@ -4,9 +4,9 @@ namespace Tests\Feature\Livewire;
 
 use App\Livewire\Portal\Vehicles\Index as VehiclesIndex;
 use App\Models\Direction;
-use App\Models\InsuranceContractGlobal;
 use App\Models\Person;
 use App\Models\Vehicle;
+use App\Models\VehicleDocument;
 use Livewire\Livewire;
 use Tests\Feature\FeatureTestCase;
 use Tests\Support\FleetTestData;
@@ -76,45 +76,29 @@ class VehicleCreationTest extends FeatureTestCase
         ]);
     }
 
-    public function test_quick_add_insurance_creates_contract_and_links_vehicle_form(): void
+    public function test_vehicle_insurance_is_stored_as_a_vehicle_document(): void
     {
-        $assureur = FleetTestData::assureur(['name' => 'Allianz Test', 'code' => 'ALL']);
+        $vehicle = FleetTestData::vehicle();
+        VehicleDocument::create([
+            'vehicle_id' => $vehicle->id,
+            'type' => VehicleDocument::TYPE_ASSURANCE,
+            'file_path' => 'vehicles/test/assurance.pdf',
+            'original_name' => 'assurance.pdf',
+            'insurance_company' => 'Allianz Test',
+            'policy_number' => 'ALL-2026-001',
+            'issued_at' => '2026-01-01',
+            'expires_at' => '2026-12-31',
+        ]);
 
-        $component = Livewire::test(VehiclesIndex::class)
-            ->call('openQuickAddInsurance')
-            ->set('insurance_mode', 'new')
-            ->set('ins_new_name', 'Marché test unitaire')
-            ->set('ins_new_assureur_id', $assureur->id)
-            ->set('ins_new_start_date', '2026-01-01')
-            ->set('ins_new_end_date', '2026-12-31')
-            ->call('saveQuickInsurance')
-            ->assertDispatched('notify')
-            ->assertSet('showQuickAddInsurance', false);
-
-        $contract = InsuranceContractGlobal::where('name', 'Marché test unitaire')->first();
-        $this->assertNotNull($contract);
-        $this->assertSame($assureur->id, $contract->assureur_id);
-        $this->assertSame($contract->id, $component->get('insurance_contract_global_id'));
+        $this->assertDatabaseHas('vehicle_documents', ['vehicle_id' => $vehicle->id, 'policy_number' => 'ALL-2026-001']);
     }
 
-    public function test_can_create_vehicle_with_quick_person_and_insurance(): void
+    public function test_can_create_vehicle_with_quick_person_assignment(): void
     {
         [, $model] = FleetTestData::brandAndModel();
-        $assureur = FleetTestData::assureur(['name' => 'NSIA Test', 'code' => 'NSIA']);
         $direction = FleetTestData::direction(['name' => 'Direction Ops', 'code' => 'OPS']);
 
-        $component = Livewire::test(VehiclesIndex::class)
-            ->call('openQuickAddInsurance')
-            ->set('insurance_mode', 'new')
-            ->set('ins_new_name', 'Marché intégration')
-            ->set('ins_new_assureur_id', $assureur->id)
-            ->set('ins_new_start_date', '2026-02-01')
-            ->set('ins_new_end_date', '2027-02-01')
-            ->call('saveQuickInsurance');
-
-        $contractId = $component->get('insurance_contract_global_id');
-
-        $component
+        Livewire::test(VehiclesIndex::class)
             ->call('openQuickAddPerson')
             ->set('quick_name', 'Paul Affecté')
             ->set('quick_direction_id', $direction->id)
@@ -128,7 +112,6 @@ class VehicleCreationTest extends FeatureTestCase
 
         $vehicle = Vehicle::where('registration', 'INT-2026-AA')->first();
         $this->assertNotNull($vehicle);
-        $this->assertSame($contractId, $vehicle->insurance_contract_global_id);
         $this->assertNotNull($vehicle->assigned_person_id);
         $this->assertSame(Vehicle::ASSIGNMENT_AFFECTATION, $vehicle->assignment_type);
         $this->assertSame('Paul Affecté', $vehicle->assignedPerson->name);

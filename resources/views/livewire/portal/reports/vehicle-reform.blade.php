@@ -14,27 +14,27 @@
         <div class="col-6 col-md-3 col-lg">
             <div class="card border-0 h-100" style="background:#fff0f0;">
                 <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-danger">{{ $stats['already_reformed'] }}</div>
-                    <div class="small text-danger fw-semibold">En réforme</div>
-                    <div class="small text-muted">Âge ≥ 12 ans</div>
+                    <div class="fs-2 fw-bold text-danger">{{ $stats['eligible'] }}</div>
+                    <div class="small text-danger fw-semibold">Éligibles à la réforme</div>
+                    <div class="small text-muted">Âge ≥ 5 ans</div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-md-3 col-lg">
             <div class="card border-0 h-100" style="background:#fff8e1;">
                 <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-warning">{{ $stats['near_reform'] }}</div>
-                    <div class="small text-warning fw-semibold">Proche réforme</div>
-                    <div class="small text-muted">Moins de 2 ans</div>
+                    <div class="fs-2 fw-bold text-warning">{{ $stats['proposed'] }}</div>
+                    <div class="small text-warning fw-semibold">Réforme proposée</div>
+                    <div class="small text-muted">Décision non validée</div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-md-3 col-lg">
             <div class="card border-0 h-100" style="background:#f0fff4;">
                 <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-success">{{ $stats['ok'] }}</div>
-                    <div class="small text-success fw-semibold">Conformes</div>
-                    <div class="small text-muted">Plus de 2 ans</div>
+                    <div class="fs-2 fw-bold text-success">{{ $stats['validated_reform'] }}</div>
+                    <div class="small text-success fw-semibold">Réforme validée</div>
+                    <div class="small text-muted">Décision approuvée ou clôturée</div>
                 </div>
             </div>
         </div>
@@ -56,8 +56,9 @@
                 <div class="module-toolbar-filters">
                     <select class="form-select form-select-sm" style="width:160px;" wire:model.live="filter">
                         <option value="all">Tous les véhicules</option>
-                        <option value="reformed">En réforme</option>
-                        <option value="near_reform">Proche réforme</option>
+                        <option value="eligible">Éligibles (5 ans ou plus)</option>
+                        <option value="validated_reform">Réforme validée</option>
+                        <option value="proposed">Réforme proposée</option>
                         <option value="ok">Conformes</option>
                     </select>
                     <select class="form-select form-select-sm" style="width:150px;" wire:model.live="vehicle_category">
@@ -138,7 +139,7 @@
                             $ratioClass = 'bg-success text-white';
                         }
                     @endphp
-                    <tr class="{{ $row['status'] === 'reformed' ? 'table-danger' : ($row['status'] === 'near_reform' ? 'table-warning' : '') }}">
+                    <tr class="{{ $row['status'] === 'validated_reform' ? 'table-danger' : ($row['status'] === 'eligible' || $row['status'] === 'proposed' ? 'table-warning' : '') }}">
                         <td>
                             <strong>{{ $v->registration }}</strong>
                             @if($v->reform)<br><span class="badge bg-secondary">{{ $v->reform->status }}</span>@endif
@@ -155,7 +156,7 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            <span class="{{ $row['age_years'] >= 12 ? 'text-danger fw-bold' : ($row['age_years'] >= 10 ? 'text-warning fw-semibold' : '') }}">
+                            <span class="{{ $row['age_years'] >= 5 ? 'text-danger fw-bold' : '' }}">
                                 {{ $row['age_years'] }} ans
                             </span>
                             @if($v->purchase_date)
@@ -202,10 +203,12 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            @if($row['status'] === 'reformed')
-                                <span class="badge bg-danger">En réforme</span>
-                            @elseif($row['status'] === 'near_reform')
-                                <span class="badge bg-warning text-dark">Proche réforme</span>
+                            @if($row['status'] === 'validated_reform')
+                                <span class="badge bg-danger">Réforme validée</span>
+                            @elseif($row['status'] === 'eligible')
+                                <span class="badge bg-warning text-dark">Éligible (5 ans)</span>
+                            @elseif($row['status'] === 'proposed')
+                                <span class="badge bg-warning text-dark">Proposée</span>
                             @else
                                 <span class="badge bg-success">Conforme</span>
                             @endif

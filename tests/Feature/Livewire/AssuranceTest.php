@@ -5,6 +5,7 @@ namespace Tests\Feature\Livewire;
 use App\Livewire\Portal\Assurances\Index as AssurancesIndex;
 use App\Models\InsuranceContractGlobal;
 use App\Models\InsuranceContractGlobalDocument;
+use App\Models\VehicleDocument;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -35,15 +36,23 @@ class AssuranceTest extends FeatureTestCase
         $this->assertSame($assureur->id, $contract->assureur_id);
     }
 
-    public function test_can_attach_vehicle_to_insurance_contract(): void
+    public function test_vehicle_insurance_is_attached_to_its_vehicle_document(): void
     {
-        $contract = FleetTestData::insuranceContract();
-        $vehicle = FleetTestData::vehicle(null, [
-            'insurance_contract_global_id' => $contract->id,
+        $vehicle = FleetTestData::vehicle();
+        $document = VehicleDocument::create([
+            'vehicle_id' => $vehicle->id,
+            'type' => VehicleDocument::TYPE_ASSURANCE,
+            'file_path' => 'vehicles/test/assurance.pdf',
+            'original_name' => 'assurance.pdf',
+            'insurance_company' => 'Assureur test',
+            'policy_number' => 'POL-2026-001',
+            'issued_at' => '2026-01-01',
+            'expires_at' => '2026-12-31',
         ]);
 
-        $this->assertSame($contract->id, $vehicle->fresh()->insurance_contract_global_id);
-        $this->assertTrue($contract->vehicles->contains($vehicle));
+        $insurance = $vehicle->fresh()->documents()->findOrFail($document->id);
+        $this->assertSame('Assureur test', $insurance->insurance_company);
+        $this->assertSame('POL-2026-001', $insurance->policy_number);
     }
 
     public function test_can_upload_insurance_contract_document(): void

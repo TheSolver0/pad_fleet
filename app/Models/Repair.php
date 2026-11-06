@@ -195,5 +195,15 @@ class Repair extends Model
                 $repair->reference = self::generateReference();
             }
         });
+        static::created(function (self $repair): void {
+            $repair->loadMissing('vehicle');
+            app(\App\Services\FleetNotificationService::class)->notify('repair-created-'.$repair->id, 'Réparation créée'.($repair->vehicle ? ' : '.$repair->vehicle->registration : ''), route('repairs.index'), 'warning');
+        });
+        static::updated(function (self $repair): void {
+            if ($repair->wasChanged('completed_at') && $repair->completed_at) {
+                $repair->loadMissing('vehicle');
+                app(\App\Services\FleetNotificationService::class)->notify('repair-completed-'.$repair->id, 'Réparation terminée'.($repair->vehicle ? ' : '.$repair->vehicle->registration : ''), route('repairs.index'), 'success');
+            }
+        });
     }
 }

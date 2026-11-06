@@ -130,10 +130,12 @@ class Mission extends Model
     /** Calcule distance_km à partir de km_departure et km_return. */
     public function computeDistance(): void
     {
-        if ($this->km_departure !== null && $this->km_return !== null && $this->km_return >= $this->km_departure) {
-            $this->distance_km = $this->km_return - $this->km_departure;
-            $this->saveQuietly();
-        }
+        $this->distance_km = $this->km_departure !== null
+            && $this->km_return !== null
+            && $this->km_return >= $this->km_departure
+            ? $this->km_return - $this->km_departure
+            : null;
+        $this->saveQuietly();
     }
 
     public function getStatusLabelAttribute(): string
@@ -157,5 +159,14 @@ class Mission extends Model
     protected static function booted(): void
     {
         static::bootAuditable();
+        static::saving(function (self $mission): void {
+            if ($mission->km_departure !== null && $mission->km_return !== null) {
+                $mission->distance_km = $mission->km_return >= $mission->km_departure
+                    ? $mission->km_return - $mission->km_departure
+                    : null;
+            } elseif ($mission->isDirty(['km_departure', 'km_return'])) {
+                $mission->distance_km = null;
+            }
+        });
     }
 }

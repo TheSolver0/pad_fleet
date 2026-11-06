@@ -1,6 +1,13 @@
 <div>
     <p class="section-label">Gestion des véhicules</p>
 
+    @if($showDraftPrompt)
+        <div class="alert alert-info d-flex align-items-center justify-content-between">
+            <span>Un brouillon de véhicule a été retrouvé. Les fichiers joints ne sont pas conservés.</span>
+            <span class="d-flex gap-2"><button type="button" class="btn btn-sm btn-primary" wire:click="resumeDraft">Reprendre</button><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="discardDraft">Supprimer</button></span>
+        </div>
+    @endif
+
     <div class="activity-card mb-4">
         <div class="activity-card-header">
             <div class="module-toolbar">
@@ -16,7 +23,8 @@
                     </select>
                 </div>
                 <div class="module-toolbar-actions d-flex align-items-center gap-2">
-                    <a href="{{ route('vehicles.export.excel') }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Catalogue Excel</a>
+                    <a href="{{ route('vehicles.export.excel', ['search' => $search, 'status_filter' => $status_filter]) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                    <a href="{{ route('vehicles.export.pdf', ['search' => $search, 'status_filter' => $status_filter]) }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn btn-outline-secondary {{ $view_mode === 'table' ? 'active' : '' }}" wire:click="setViewMode('table')" title="Vue tableau">
                             <i class="bi bi-table"></i>

@@ -21,11 +21,12 @@ class Index extends Component
 
     public function getMotoKpis(): array
     {
-        $total = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->count();
-        $available = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->where('status', Vehicle::STATUS_AVAILABLE)->count();
-        $inUse = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->where('status', Vehicle::STATUS_IN_USE)->count();
-        $repair = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->where('status', Vehicle::STATUS_REPAIR)->count();
-        $outOfService = Vehicle::where('category', Vehicle::CATEGORY_MOTO)->where('status', Vehicle::STATUS_OUT_OF_SERVICE)->count();
+        $base = Vehicle::motorcycles();
+        $total = (clone $base)->count();
+        $available = (clone $base)->where('status', Vehicle::STATUS_AVAILABLE)->count();
+        $inUse = (clone $base)->where('status', Vehicle::STATUS_IN_USE)->count();
+        $repair = (clone $base)->where('status', Vehicle::STATUS_REPAIR)->count();
+        $outOfService = (clone $base)->where('status', Vehicle::STATUS_OUT_OF_SERVICE)->count();
         $rate = $total > 0 ? round((float) $available / $total * 100, 1) : 0;
 
         return [
@@ -40,7 +41,7 @@ class Index extends Component
 
     public function getKpis(): array
     {
-        $base = Vehicle::where('category', '!=', Vehicle::CATEGORY_MOTO);
+        $base = Vehicle::automobiles();
         $total = (clone $base)->count();
         $available = (clone $base)->where('status', Vehicle::STATUS_AVAILABLE)->count();
         $inUse = (clone $base)->where('status', Vehicle::STATUS_IN_USE)->count();
@@ -117,7 +118,7 @@ class Index extends Component
     /** Alerte véhicules ayant déjà dépassé 5 ans d'ancienneté (achat). */
     public function getOldVehiclesAlert(): array
     {
-        $query = Vehicle::whereNotNull('purchase_date')
+        $query = Vehicle::automobiles()->whereNotNull('purchase_date')
             ->where('purchase_date', '<=', now()->subYears(5));
 
         return [
@@ -145,7 +146,7 @@ class Index extends Component
     {
         // Aligné sur "Total parc" (getKpis) : les motos ont leur propre section KPI,
         // elles ne doivent pas être comptées ici pour que les deux totaux concordent.
-        $data = Vehicle::where('category', '!=', Vehicle::CATEGORY_MOTO)
+        $data = Vehicle::automobiles()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status')
@@ -188,7 +189,7 @@ class Index extends Component
 
     public function getVehiclesByCategoryChart(): array
     {
-        $data = Vehicle::selectRaw('category, count(*) as total')
+        $data = Vehicle::automobiles()->selectRaw('category, count(*) as total')
             ->groupBy('category')
             ->pluck('total', 'category')
             ->toArray();
@@ -444,7 +445,7 @@ class Index extends Component
     public function getDriverTripStats(string $period = 'month'): \Illuminate\Support\Collection
     {
         return Mission::query()
-            ->whereIn('status', [Mission::STATUS_APPROVED, Mission::STATUS_COMPLETED])
+            ->where('status', Mission::STATUS_COMPLETED)
             ->whereNotNull('driver_id')
             ->when($period === 'month', fn ($q) => $q->whereMonth('date_start', now()->month)->whereYear('date_start', now()->year)
             )
@@ -483,7 +484,7 @@ class Index extends Component
     public function getVehicleTripStats(string $period = 'month'): \Illuminate\Support\Collection
     {
         return Mission::query()
-            ->whereIn('status', [Mission::STATUS_APPROVED, Mission::STATUS_COMPLETED])
+            ->where('status', Mission::STATUS_COMPLETED)
             ->whereNotNull('vehicle_id')
             ->when($period === 'month', fn ($q) => $q->whereMonth('date_start', now()->month)->whereYear('date_start', now()->year)
             )

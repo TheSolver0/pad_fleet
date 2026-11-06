@@ -157,6 +157,7 @@
                                 <select class="form-select" wire:model="new_document_type" style="max-width:160px">
                                     <option value="assurance">Assurance</option>
                                     <option value="carte_grise">Carte grise</option>
+                                    <option value="note_validation">Note de validation</option>
                                     <option value="autre">Autre</option>
                                 </select>
                                 <input type="file" class="form-control @error('new_documents.*') is-invalid @enderror" wire:model="new_documents" multiple>

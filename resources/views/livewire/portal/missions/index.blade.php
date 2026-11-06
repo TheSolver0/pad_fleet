@@ -5,6 +5,13 @@
     </div>
     <p class="section-label">Déplacements — Réservations véhicules, KM départ/retour, workflow approbation</p>
 
+    @if($showDraftPrompt)
+        <div class="alert alert-info d-flex align-items-center justify-content-between">
+            <span>Un brouillon de déplacement a été retrouvé. Les fichiers joints doivent être ajoutés à nouveau.</span>
+            <span class="d-flex gap-2"><button type="button" class="btn btn-sm btn-primary" wire:click="resumeDraft">Reprendre</button><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="discardDraft">Supprimer</button></span>
+        </div>
+    @endif
+
     <div class="activity-card mb-4">
         <div class="activity-card-header">
             <div class="module-toolbar">

@@ -27,6 +27,7 @@ class Index extends Component
     public string $view_mode = 'table'; // 'table' | 'card'
 
     public bool $showFormModal = false;
+    public bool $showDraftPrompt = false;
     public bool $showDocModal = false;
     public bool $showDeleteModal = false;
     public ?int $editingId = null;
@@ -57,6 +58,9 @@ class Index extends Component
     public string $doc_type = VehicleDocument::TYPE_ASSURANCE;
     public $doc_file = null;
     public string $doc_expires_at = '';
+    public string $doc_issued_at = '';
+    public string $doc_insurance_company = '';
+    public string $doc_policy_number = '';
 
     public array $photo_files = [];
     public string $photo_caption = '';
@@ -83,6 +87,11 @@ class Index extends Component
     protected $queryString = ['search' => ['except' => ''], 'status_filter' => ['except' => '']];
     protected $paginationTheme = 'bootstrap'; 
 
+    public function mount(): void
+    {
+        $this->showDraftPrompt = (bool) auth()->user() && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'vehicle-create');
+    }
+
     protected function rules(): array
     {
         $unique = $this->editingId
@@ -91,7 +100,7 @@ class Index extends Component
         return [
             'registration' => $unique,
             'vehicle_model_id' => 'required|exists:vehicle_models,id',
-            'category' => 'nullable|string|max:50',
+            'category' => 'nullable|in:'.implode(',', array_keys(Vehicle::automobileCategoryOptions())),
             'purchase_date' => 'nullable|date',
             'purchase_price' => 'nullable|numeric|min:0',
             'mileage' => 'nullable|integer|min:0',
@@ -105,12 +114,16 @@ class Index extends Component
             'notes' => 'nullable|string',
             'new_photos.*' => 'nullable|image|max:5120',
             'new_documents.*' => 'nullable|file|max:10240',
-            'new_document_type' => 'nullable|string|in:assurance,carte_grise,autre',
+            'new_document_type' => 'nullable|string|in:assurance,carte_grise,note_validation,autre',
         ];
     }
 
     public function openCreate(): void
     {
+        if (auth()->user() && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'vehicle-create')) {
+            $this->showDraftPrompt = true;
+            return;
+        }
         $this->resetForm();
         $this->editingId = null;
         $this->showFormModal = true;
@@ -118,7 +131,7 @@ class Index extends Component
 
     public function openEdit(int $id): void
     {
-        $v = Vehicle::with('vehicleModel.brand')->findOrFail($id);
+        $v = Vehicle::automobiles()->with('vehicleModel.brand')->findOrFail($id);
         $this->editingId = $v->id;
         $this->registration = $v->registration;
         $this->vehicle_model_id = $v->vehicle_model_id;
@@ -160,27 +173,22 @@ class Index extends Component
             'notes' => $this->notes ?: null,
         ];
         if ($this->editingId) {
-            $vehicle = Vehicle::findOrFail($this->editingId);
-            $previousMileage = $vehicle->mileage;
-            $vehicle->update($data);
+            $vehicle = Vehicle::automobiles()->findOrFail($this->editingId);
+            $previousMileage = $vehicle->currentMileage();
             if ($previousMileage !== $data['mileage']) {
-                $vehicle->mileageLogs()->create([
-                    'mileage' => $data['mileage'],
-                    'source' => \App\Models\VehicleMileageLog::SOURCE_MANUAL,
-                    'recorded_at' => now(),
-                    'recorded_by' => auth()->id(),
-                ]);
+                try {
+                    $vehicle->logMileage($data['mileage'], \App\Models\VehicleMileageLog::SOURCE_MANUAL, null, auth()->id());
+                } catch (\InvalidArgumentException $exception) {
+                    $this->addError('mileage', $exception->getMessage());
+                    return;
+                }
             }
+            $vehicle->update(array_merge(array_diff_key($data, ['mileage' => true]), ['mileage' => $vehicle->currentMileage()]));
             $this->dispatch('notify', type: 'success', message: 'Véhicule mis à jour.');
         } else {
-            $vehicle = Vehicle::create($data);
+            $vehicle = Vehicle::create(array_merge(array_diff_key($data, ['mileage' => true]), ['mileage' => 0]));
             if ($data['mileage'] > 0) {
-                $vehicle->mileageLogs()->create([
-                    'mileage' => $data['mileage'],
-                    'source' => \App\Models\VehicleMileageLog::SOURCE_MANUAL,
-                    'recorded_at' => now(),
-                    'recorded_by' => auth()->id(),
-                ]);
+                $vehicle->logMileage($data['mileage'], \App\Models\VehicleMileageLog::SOURCE_MANUAL, null, auth()->id());
             }
             $this->dispatch('notify', type: 'success', message: 'Véhicule créé.');
         }
@@ -197,7 +205,62 @@ class Index extends Component
         }
 
         $this->showFormModal = false;
+        $this->deleteDraft();
         $this->resetForm();
+    }
+
+    public function resumeDraft(): void
+    {
+        $draft = auth()->user() ? app(\App\Services\FormDraftService::class)->find(auth()->user(), 'vehicle-create') : null;
+        if (! $draft) {
+            $this->showDraftPrompt = false;
+            return;
+        }
+        foreach ($draft->payload as $property => $value) {
+            if (property_exists($this, $property)) {
+                $this->{$property} = $value;
+            }
+        }
+        $this->editingId = null;
+        $this->showDraftPrompt = false;
+        $this->showFormModal = true;
+    }
+
+    public function discardDraft(): void
+    {
+        $this->deleteDraft();
+        $this->showDraftPrompt = false;
+        $this->resetForm();
+    }
+
+    public function updated(string $property, mixed $value = null): void
+    {
+        if (! $this->showFormModal || $this->editingId || str_starts_with($property, 'new_photos') || str_starts_with($property, 'new_documents')) {
+            return;
+        }
+        $this->saveDraft();
+    }
+
+    private function saveDraft(): void
+    {
+        if (! auth()->user()) {
+            return;
+        }
+        app(\App\Services\FormDraftService::class)->save(auth()->user(), 'vehicle-create', [
+            'registration' => $this->registration, 'brand_id' => $this->brand_id, 'vehicle_model_id' => $this->vehicle_model_id,
+            'category' => $this->category, 'purchase_date' => $this->purchase_date, 'purchase_price' => $this->purchase_price,
+            'mileage' => $this->mileage, 'power' => $this->power, 'status' => $this->status, 'garage_id' => $this->garage_id,
+            'assigned_person_id' => $this->assigned_person_id, 'assignment_type' => $this->assignment_type,
+            'assignment_period_indefinite' => $this->assignment_period_indefinite, 'assignment_start_at' => $this->assignment_start_at,
+            'assignment_end_at' => $this->assignment_end_at, 'notes' => $this->notes,
+        ]);
+    }
+
+    private function deleteDraft(): void
+    {
+        if (auth()->user()) {
+            app(\App\Services\FormDraftService::class)->forget(auth()->user(), 'vehicle-create');
+        }
     }
 
     public function setViewMode(string $mode): void
@@ -213,6 +276,9 @@ class Index extends Component
         $this->doc_type = VehicleDocument::TYPE_ASSURANCE;
         $this->doc_file = null;
         $this->doc_expires_at = '';
+        $this->doc_issued_at = '';
+        $this->doc_insurance_company = '';
+        $this->doc_policy_number = '';
         $this->photo_files = [];
         $this->photo_caption = '';
         $this->photo_taken_at = '';
@@ -238,15 +304,21 @@ class Index extends Component
     public function uploadDocument(): void
     {
         $this->validate([
-            'doc_type' => 'required|in:assurance,carte_grise,autre',
+            'doc_type' => 'required|in:assurance,carte_grise,note_validation,autre',
             'doc_file' => 'required|file|max:10240', // 10 Mo
             'doc_expires_at' => 'nullable|date',
+            'doc_issued_at' => 'nullable|date|before_or_equal:doc_expires_at',
+            'doc_insurance_company' => 'nullable|string|max:255',
+            'doc_policy_number' => 'nullable|string|max:100',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
-        VehicleDocument::storeUpload($vehicle, $this->doc_file, $this->doc_type, $this->doc_expires_at ?: null);
+        $vehicle = Vehicle::automobiles()->findOrFail($this->docVehicleId);
+        VehicleDocument::storeUpload($vehicle, $this->doc_file, $this->doc_type, $this->doc_expires_at ?: null, $this->doc_issued_at ?: null, $this->doc_insurance_company ?: null, $this->doc_policy_number ?: null);
         $this->dispatch('notify', type: 'success', message: 'Document ajouté.');
         $this->doc_file = null;
         $this->doc_expires_at = '';
+        $this->doc_issued_at = '';
+        $this->doc_insurance_company = '';
+        $this->doc_policy_number = '';
     }
 
     public function deleteDocument(int $id): void
@@ -263,7 +335,7 @@ class Index extends Component
             'photo_caption' => 'nullable|string|max:255',
             'photo_taken_at' => 'nullable|date',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
+        $vehicle = Vehicle::automobiles()->findOrFail($this->docVehicleId);
         foreach ($this->photo_files as $photo) {
             VehiclePhoto::storeUpload($vehicle, $photo, $this->photo_caption ?: null, $this->photo_taken_at ?: null);
         }
@@ -288,7 +360,7 @@ class Index extends Component
             'cg_file' => 'nullable|file|max:10240',
             'cg_notes' => 'nullable|string',
         ]);
-        $vehicle = Vehicle::findOrFail($this->docVehicleId);
+        $vehicle = Vehicle::automobiles()->findOrFail($this->docVehicleId);
         VehicleCarteGrise::createForVehicle($vehicle, [
             'reference_number' => $this->cg_reference_number ?: null,
             'issued_at' => $this->cg_issued_at ?: null,
@@ -318,7 +390,7 @@ class Index extends Component
     public function deleteVehicle(): void
     {
         if ($this->editingId) {
-            Vehicle::findOrFail($this->editingId)->delete();
+            Vehicle::automobiles()->findOrFail($this->editingId)->delete();
             $this->dispatch('notify', type: 'success', message: 'Véhicule supprimé.');
         }
         $this->showDeleteModal = false;
@@ -472,7 +544,7 @@ class Index extends Component
 
     public function render(): View
     {
-        $query = Vehicle::query()->with([
+        $query = Vehicle::automobiles()->with([
             'vehicleModel.brand:id,name',
             'garage:id,name',
             'assignedPerson:id,name,direction_id',
@@ -500,7 +572,7 @@ class Index extends Component
             ? VehicleModel::where('brand_id', $this->brand_id)->orderBy('name')->get(['id', 'name', 'brand_id'])
             : collect();
         $persons = Person::orderBy('name')->get(['id', 'name']);
-        $docVehicle = $this->docVehicleId ? Vehicle::with(['documents', 'photos', 'carteGrises', 'mileageLogs.recordedByUser', 'assignedPerson.direction', 'assignedDriver.direction', 'assignedDirection'])->find($this->docVehicleId) : null;
+        $docVehicle = $this->docVehicleId ? Vehicle::automobiles()->with(['documents', 'photos', 'carteGrises', 'mileageLogs.recordedByUser', 'assignedPerson.direction', 'assignedDriver.direction', 'assignedDirection'])->find($this->docVehicleId) : null;
         $directions = Direction::orderBy('name')->get(['id', 'name']);
         $departments = Department::when($this->quick_direction_id, fn ($q) => $q->where('direction_id', $this->quick_direction_id))
             ->orderBy('name')

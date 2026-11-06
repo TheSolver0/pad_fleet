@@ -1,6 +1,13 @@
 <div>
     <p class="section-label">Fiche de contrôle véhicule — Avant et après déplacement</p>
 
+    @if($showDraftPrompt)
+        <div class="alert alert-info d-flex align-items-center justify-content-between">
+            <span>Un brouillon de fiche de contrôle a été retrouvé. Les photos et signatures ne sont pas conservées.</span>
+            <span class="d-flex gap-2"><button type="button" class="btn btn-sm btn-primary" wire:click="resumeDraft">Reprendre</button><button type="button" class="btn btn-sm btn-outline-secondary" wire:click="discardDraft">Supprimer</button></span>
+        </div>
+    @endif
+
     <div class="activity-card mb-4">
         <div class="activity-card-header">
             <div class="module-toolbar">
@@ -109,7 +116,7 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-4">
                                 <label class="form-label">Véhicule <span class="text-danger">*</span></label>
-                                <select class="form-select @error('vehicle_id') is-invalid @enderror" wire:model="vehicle_id">
+                                <select class="form-select @error('vehicle_id') is-invalid @enderror" wire:model.live="vehicle_id">
                                     <option value="">—</option>
                                     @foreach($vehicles as $v)
                                     <option value="{{ $v->id }}">{{ $v->registration }}</option>
@@ -147,31 +154,31 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">N° Ordre de Mission</label>
-                                <input type="text" class="form-control" wire:model="ordre_mission" placeholder="ex: 325">
+                                <input type="text" class="form-control" wire:model.live.debounce.400ms="ordre_mission" placeholder="ex: 325">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Lieu de départ</label>
-                                <input type="text" class="form-control" wire:model="lieu" placeholder="ex: Yaoundé">
+                                <input type="text" class="form-control" wire:model.live.debounce.400ms="lieu" placeholder="ex: Yaoundé">
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Destination</label>
-                                <input type="text" class="form-control" wire:model="destination" placeholder="ex: Kribi">
+                                <input type="text" class="form-control" wire:model.live.debounce.400ms="destination" placeholder="ex: Kribi">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Date départ <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control @error('date_depart') is-invalid @enderror" wire:model="date_depart">
+                                <input type="date" class="form-control @error('date_depart') is-invalid @enderror" wire:model.live="date_depart">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label">Date retour</label>
-                                <input type="date" class="form-control" wire:model="date_retour">
+                                <input type="date" class="form-control" wire:model.live="date_retour">
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">KM départ</label>
-                                <input type="number" min="0" class="form-control" wire:model="km_depart">
+                                <input type="number" min="0" class="form-control" wire:model.live.debounce.400ms="km_depart">
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">KM retour</label>
-                                <input type="number" min="0" class="form-control" wire:model="km_retour">
+                                <input type="number" min="0" class="form-control" wire:model.live.debounce.400ms="km_retour">
                             </div>
                             <div class="col-md-2">
                                 <label class="form-label">Différence KM</label>
@@ -245,11 +252,11 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Observations départ</label>
-                                <textarea class="form-control" rows="2" wire:model="observations_depart"></textarea>
+                                <textarea class="form-control" rows="2" wire:model.live.debounce.400ms="observations_depart"></textarea>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Observations retour</label>
-                                <textarea class="form-control" rows="2" wire:model="observations_retour"></textarea>
+                                <textarea class="form-control" rows="2" wire:model.live.debounce.400ms="observations_retour"></textarea>
                             </div>
                         </div>
 
@@ -395,13 +402,19 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold"><i class="bi bi-clock me-1 text-warning"></i>Photos AVANT déplacement</label>
-                                <input type="file" class="form-control" wire:model="before_photos" multiple accept="image/*">
-                                <div class="form-text">Max 8 Mo / photo</div>
+                                <input type="file" class="form-control" wire:model="before_photos" multiple accept="image/*" capture="environment">
+                                <div class="form-text">Max 8 Mo / photo — caméra disponible sur mobile.</div>
+                                @if(!empty($before_photos))
+                                    <div class="d-flex flex-wrap gap-2 mt-2">@foreach($before_photos as $index => $photo) @if($photo)<div class="position-relative"><img src="{{ $photo->temporaryUrl() }}" class="rounded border" style="width:92px;height:72px;object-fit:cover"><button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0" wire:click="removePendingPhoto('before', {{ $index }})" title="Retirer"><i class="bi bi-x-lg"></i></button></div>@endif @endforeach</div>
+                                @endif
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold"><i class="bi bi-check-circle me-1 text-success"></i>Photos APRÈS déplacement</label>
-                                <input type="file" class="form-control" wire:model="after_photos" multiple accept="image/*">
-                                <div class="form-text">Max 8 Mo / photo</div>
+                                <input type="file" class="form-control" wire:model="after_photos" multiple accept="image/*" capture="environment">
+                                <div class="form-text">Max 8 Mo / photo — caméra disponible sur mobile.</div>
+                                @if(!empty($after_photos))
+                                    <div class="d-flex flex-wrap gap-2 mt-2">@foreach($after_photos as $index => $photo) @if($photo)<div class="position-relative"><img src="{{ $photo->temporaryUrl() }}" class="rounded border" style="width:92px;height:72px;object-fit:cover"><button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0" wire:click="removePendingPhoto('after', {{ $index }})" title="Retirer"><i class="bi bi-x-lg"></i></button></div>@endif @endforeach</div>
+                                @endif
                             </div>
                         </div>
                         <div class="mt-3 text-end">

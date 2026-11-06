@@ -71,5 +71,10 @@ class StockMovement extends Model
     protected static function booted(): void
     {
         static::bootAuditable();
+        static::created(function (self $movement): void {
+            $movement->loadMissing('article');
+            $label = $movement->type === self::TYPE_ENTRY ? 'Entrée garage enregistrée' : ($movement->type === self::TYPE_EXIT ? 'Sortie garage enregistrée' : 'Transfert de stock enregistré');
+            app(\App\Services\FleetNotificationService::class)->notify('stock-movement-'.$movement->id, $label.($movement->article ? ' : '.$movement->article->name : ''), route('stock.entries'), 'info');
+        });
     }
 }

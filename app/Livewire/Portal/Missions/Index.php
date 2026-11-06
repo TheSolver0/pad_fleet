@@ -31,6 +31,7 @@ class Index extends Component
     public string $filter_end = '';
 
     public bool $showFormModal = false;
+    public bool $showDraftPrompt = false;
     public bool $showDeleteModal = false;
     public bool $showApproveModal = false;
     public ?int $editingId = null;
@@ -122,6 +123,7 @@ class Index extends Component
         if ($this->month_calendar === '') {
             $this->month_calendar = now()->format('Y-m');
         }
+        $this->showDraftPrompt = (bool) auth()->user() && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'mission-create');
     }
 
     protected function rules(): array
@@ -133,12 +135,13 @@ class Index extends Component
             'date_start' => 'required|date',
             'date_end' => 'required|date|after_or_equal:date_start',
             'km_departure' => 'nullable|integer|min:0',
-            'km_return' => 'nullable|integer|min:0',
+            'km_return' => 'nullable|integer|min:0|gte:km_departure',
             'destination' => 'nullable|string|max:255',
             'raison' => 'nullable|string|max:300',
             'notes' => 'nullable|string',
             'travel_type' => 'required|in:city,out_of_city',
             'mission_order_number' => 'nullable|string|max:100',
+            'technician_ids' => 'nullable|array',
             'technician_ids.*' => 'nullable|exists:mechanics,id',
             'new_technician_name' => 'required_if:create_technician,true|string|max:200',
             'new_demandeur_name' => 'required_if:create_demandeur,true|string|max:200',
@@ -151,7 +154,7 @@ class Index extends Component
             'city_id' => 'nullable|exists:cities,id',
             'estimated_distance_km' => 'nullable|integer|min:0',
             'new_city_name' => 'nullable|required_if:create_city,true|string|max:100',
-            'new_region_id' => 'nullable|required_if:create_city,true|exists:regions,id',
+            'new_region_id' => 'nullable|exists:regions,id',
             'form_doc_rows.*.file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
         ];
     }
@@ -173,6 +176,10 @@ class Index extends Component
     public function openCreate(): void
     {
         $this->authorizeManage();
+        if (auth()->user() && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'mission-create')) {
+            $this->showDraftPrompt = true;
+            return;
+        }
         $this->resetForm();
         $this->editingId = null;
         $this->showFormModal = true;
@@ -229,15 +236,24 @@ class Index extends Component
             $this->demandeur_id = $demandeur->id;
         }
         
-        // Créer la ville AVANT validation si nécessaire
+        // Réutiliser une ville existante, quelle que soit la casse, afin d'éviter les doublons.
         if ($this->create_city && $this->new_city_name) {
-            $city = \App\Models\City::create([
-                'name' => $this->new_city_name,
-                'region_id' => $this->new_region_id,
-                'region' => Region::whereKey($this->new_region_id)->value('name'),
-                'is_active' => true,
-            ]);
+            $cityName = trim($this->new_city_name);
+            $city = \App\Models\City::whereRaw('LOWER(name) = ?', [mb_strtolower($cityName)])->first();
+            if (! $city) {
+                if (! $this->new_region_id) {
+                    $this->addError('new_region_id', 'La région est requise pour enregistrer une nouvelle ville.');
+                    return;
+                }
+                $city = \App\Models\City::create([
+                    'name' => $cityName,
+                    'region_id' => $this->new_region_id,
+                    'region' => Region::whereKey($this->new_region_id)->value('name'),
+                    'is_active' => true,
+                ]);
+            }
             $this->city_id = $city->id;
+            $this->destination = trim($this->destination) ?: $city->name;
         }
         
         // Créer le technicien AVANT validation si nécessaire (technicien non répertorié)
@@ -272,9 +288,18 @@ class Index extends Component
         ];
         if ($this->editingId) {
             $mission = Mission::findOrFail($this->editingId);
-            $mission->update($data);
-            $mission->technicians()->sync(array_filter(array_map('intval', $this->technician_ids)));
-            $mission->computeDistance();
+            try {
+                \Illuminate\Support\Facades\DB::transaction(function () use ($mission, $data): void {
+                    $mission->update($data);
+                    if ($mission->status === Mission::STATUS_COMPLETED && $mission->vehicle && $mission->km_return !== null) {
+                        $mission->vehicle->logMileage($mission->km_return, \App\Models\VehicleMileageLog::SOURCE_MISSION, $mission->id, auth()->id(), $mission->date_end);
+                    }
+                    $mission->technicians()->sync(array_filter(array_map('intval', $this->technician_ids)));
+                });
+            } catch (\InvalidArgumentException $exception) {
+                $this->addError('km_return', $exception->getMessage());
+                return;
+            }
             $this->dispatch('notify', type: 'success', message: 'Mission mise à jour.');
         } else {
             $mission = Mission::create(array_merge($data, ['status' => Mission::STATUS_PENDING]));
@@ -291,7 +316,70 @@ class Index extends Component
         }
 
         $this->showFormModal = false;
+        $this->deleteDraft();
         $this->resetForm();
+    }
+
+    public function resumeDraft(): void
+    {
+        $this->authorizeManage();
+        $draft = auth()->user() ? app(\App\Services\FormDraftService::class)->find(auth()->user(), 'mission-create') : null;
+        if (! $draft) {
+            $this->showDraftPrompt = false;
+            return;
+        }
+        foreach ($draft->payload as $property => $value) {
+            if (property_exists($this, $property)) {
+                $this->{$property} = $value;
+            }
+        }
+        $this->editingId = null;
+        $this->showDraftPrompt = false;
+        $this->showFormModal = true;
+    }
+
+    public function discardDraft(): void
+    {
+        $this->authorizeManage();
+        $this->deleteDraft();
+        $this->showDraftPrompt = false;
+    }
+
+    public function updated(string $property, mixed $value = null): void
+    {
+        if (! $this->showFormModal || $this->editingId || str_starts_with($property, 'form_doc_rows')) {
+            return;
+        }
+        $this->saveDraft();
+    }
+
+    private function saveDraft(): void
+    {
+        if (! auth()->user()) {
+            return;
+        }
+        app(\App\Services\FormDraftService::class)->save(auth()->user(), 'mission-create', [
+            'vehicle_id' => $this->vehicle_id, 'driver_id' => $this->driver_id, 'demandeur_id' => $this->demandeur_id,
+            'requester_selection' => $this->requester_selection, 'date_start' => $this->date_start, 'date_end' => $this->date_end,
+            'km_departure' => $this->km_departure, 'km_return' => $this->km_return, 'destination' => $this->destination,
+            'raison' => $this->raison, 'notes' => $this->notes, 'travel_type' => $this->travel_type,
+            'mission_order_number' => $this->mission_order_number, 'technician_ids' => $this->technician_ids,
+            'create_technician' => $this->create_technician, 'new_technician_name' => $this->new_technician_name,
+            'create_demandeur' => $this->create_demandeur, 'new_demandeur_name' => $this->new_demandeur_name,
+            'new_demandeur_phone' => $this->new_demandeur_phone, 'new_demandeur_email' => $this->new_demandeur_email,
+            'new_demandeur_service' => $this->new_demandeur_service, 'new_demandeur_type' => $this->new_demandeur_type,
+            'new_demandeur_direction_id' => $this->new_demandeur_direction_id, 'new_demandeur_department_id' => $this->new_demandeur_department_id,
+            'new_demandeur_org_service_id' => $this->new_demandeur_org_service_id, 'city_id' => $this->city_id,
+            'estimated_distance_km' => $this->estimated_distance_km, 'create_city' => $this->create_city,
+            'new_city_name' => $this->new_city_name, 'new_region_id' => $this->new_region_id,
+        ]);
+    }
+
+    private function deleteDraft(): void
+    {
+        if (auth()->user()) {
+            app(\App\Services\FormDraftService::class)->forget(auth()->user(), 'mission-create');
+        }
     }
 
     public function openApproveModal(int $id): void
@@ -346,14 +434,23 @@ class Index extends Component
     public function markCompleted(int $id): void
     {
         $m = Mission::with('vehicle')->findOrFail($id);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($m): void {
-            $m->update(['status' => Mission::STATUS_COMPLETED]);
-            $m->computeDistance();
-            if ($m->vehicle && $m->km_return !== null) {
-                $m->vehicle->logMileage($m->km_return, \App\Models\VehicleMileageLog::SOURCE_MISSION, $m->id, auth()->id(), $m->date_end);
-            }
-            $m->vehicle?->update(['status' => Vehicle::STATUS_AVAILABLE]);
-        });
+        if ($m->km_departure !== null && $m->km_return !== null && $m->km_return < $m->km_departure) {
+            $this->addError('km_return', 'Le compteur d’arrivée doit être supérieur ou égal au compteur de départ.');
+            return;
+        }
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($m): void {
+                $m->computeDistance();
+                if ($m->vehicle && $m->km_return !== null) {
+                    $m->vehicle->logMileage($m->km_return, \App\Models\VehicleMileageLog::SOURCE_MISSION, $m->id, auth()->id(), $m->date_end);
+                }
+                $m->update(['status' => Mission::STATUS_COMPLETED]);
+                $m->vehicle?->update(['status' => Vehicle::STATUS_AVAILABLE]);
+            });
+        } catch (\InvalidArgumentException $exception) {
+            $this->addError('km_return', $exception->getMessage());
+            return;
+        }
         $this->dispatch('notify', type: 'success', message: 'Mission marquée terminée.');
     }
 
@@ -458,6 +555,9 @@ class Index extends Component
             $this->city_id = null;
         } else {
             $this->city_id = null; // Désélectionner la ville existante
+            if ($this->new_city_name === '' && trim($this->destination) !== '') {
+                $this->new_city_name = trim($this->destination);
+            }
         }
     }
 
@@ -534,6 +634,9 @@ class Index extends Component
         if (! $this->city_id) {
             $this->estimated_distance_km = '';
             return;
+        }
+        if (trim($this->destination) === '') {
+            $this->destination = (string) \App\Models\City::whereKey($this->city_id)->value('name');
         }
         $doualaId = \App\Models\City::where('name', 'Douala')->value('id');
         if ($doualaId) {
@@ -716,8 +819,7 @@ class Index extends Component
             $query->where('date_start', '<=', $this->filter_end . ' 23:59:59');
         }
         $missions = $query->orderByDesc('date_start')->paginate(12);
-        $vehicles = Vehicle::query()
-            ->where('category', '!=', Vehicle::CATEGORY_MOTO)
+        $vehicles = Vehicle::automobiles()
             ->where(fn ($q) => $q->where('status', Vehicle::STATUS_AVAILABLE)->orWhere('id', $this->vehicle_id))
             ->orderBy('registration')
             ->get(['id', 'registration']);

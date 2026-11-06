@@ -6,6 +6,14 @@
             <div class="module-toolbar">
                 <span class="module-toolbar-title">Filtres</span>
                 <div class="module-toolbar-filters">
+                    <select class="form-select form-select-sm" style="width: 145px;" wire:model.live="period">
+                        <option value="week">Semaine</option>
+                        <option value="month">Mois</option>
+                        <option value="quarter">Trimestre</option>
+                        <option value="semester">Semestre</option>
+                        <option value="year">Année</option>
+                        <option value="custom">Période personnalisée</option>
+                    </select>
                     <input type="date" class="form-control form-control-sm" style="width: 145px;" wire:model.live="start_date">
                     <span class="text-muted small align-self-center">→</span>
                     <input type="date" class="form-control form-control-sm" style="width: 145px;" wire:model.live="end_date">
@@ -13,6 +21,12 @@
                         <option value="">Tous chauffeurs</option>
                         @foreach($drivers as $d)
                             <option value="{{ $d->id }}">{{ $d->full_name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="form-select form-select-sm" style="width: 190px;" wire:model.live="technician_id">
+                        <option value="">Tous techniciens</option>
+                        @foreach($technicians as $technician)
+                            <option value="{{ $technician->id }}">{{ $technician->full_name }}</option>
                         @endforeach
                     </select>
                     <select class="form-select form-select-sm" style="width: 190px;" wire:model.live="direction_id">
@@ -37,11 +51,11 @@
                 </div>
                 <div class="module-toolbar-actions">
                     <a class="btn btn-sm btn-outline-success"
-                       href="{{ route('reports.missions-analytics.export.excel', compact('start_date', 'end_date', 'driver_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}">
+                       href="{{ route('reports.missions-analytics.export.excel', compact('start_date', 'end_date', 'driver_id', 'technician_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}">
                         <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
                     </a>
                     <a class="btn btn-sm btn-outline-secondary"
-                       href="{{ route('reports.missions-analytics.export.pdf', compact('start_date', 'end_date', 'driver_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}"
+                       href="{{ route('reports.missions-analytics.export.pdf', compact('start_date', 'end_date', 'driver_id', 'technician_id', 'direction_id', 'status', 'vehicle_id', 'department_id', 'org_service_id', 'demandeur_id', 'travel_type', 'destination', 'raison')) }}"
                        target="_blank">
                         <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
                     </a>
@@ -61,6 +75,7 @@
                     <div class="kpi-card h-100">
                         <div class="kpi-card-label">Distance totale (km)</div>
                         <div class="kpi-card-value">{{ format_number($stats['distance'], 0) }}</div>
+                        <div class="small text-muted">Sur {{ $stats['period_days'] }} jour(s)</div>
                     </div>
                 </div>
                 <div class="col-md-6">
@@ -84,7 +99,27 @@
                     <div class="card h-100">
                         <div class="card-header">Véhicules les plus utilisés (déplacements &amp; km parcourus)</div>
                         <div class="card-body" style="height:260px;position:relative">
-                            <canvas id="chartTopVehicles"></canvas>
+                            <canvas id="chartTopVehicles" data-top-vehicles='@json($stats['top_vehicles'])'></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-12">
+                    <div class="card h-100">
+                        <div class="card-header">Véhicules les plus sollicités</div>
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Véhicule</th><th class="text-end">Voyages</th><th class="text-end">Distance (km)</th><th class="text-end">Fréquence / 30 j</th></tr></thead>
+                                <tbody>
+                                    @forelse($stats['top_vehicles'] as $row)
+                                        <tr><td>{{ $row['name'] }}</td><td class="text-end">{{ $row['missions'] }}</td><td class="text-end">{{ format_number($row['distance'], 0) }}</td><td class="text-end">{{ number_format($row['frequency'], 1, ',', ' ') }}</td></tr>
+                                    @empty
+                                        <tr><td colspan="4" class="text-center text-muted">Aucune donnée.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -130,6 +165,7 @@
                                         <th>Chauffeur</th>
                                         <th class="text-end">Déplacements</th>
                                         <th class="text-end">Distance (km)</th>
+                                        <th class="text-end">Fréquence / 30 j</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -138,9 +174,10 @@
                                             <td>{{ $row['name'] }}</td>
                                             <td class="text-end">{{ $row['missions'] }}</td>
                                             <td class="text-end">{{ format_number($row['distance'], 0) }}</td>
+                                            <td class="text-end">{{ number_format($row['frequency'], 1, ',', ' ') }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="3" class="text-center text-muted">Aucune donnée.</td></tr>
+                                        <tr><td colspan="4" class="text-center text-muted">Aucune donnée.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -157,6 +194,7 @@
                                         <th>Technicien</th>
                                         <th class="text-end">Déplacements</th>
                                         <th class="text-end">Distance cumulée (km)</th>
+                                        <th class="text-end">Fréquence / 30 j</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -165,9 +203,10 @@
                                             <td>{{ $row['name'] }}</td>
                                             <td class="text-end">{{ $row['missions'] }}</td>
                                             <td class="text-end">{{ format_number($row['distance'], 0) }}</td>
+                                            <td class="text-end">{{ number_format($row['frequency'], 1, ',', ' ') }}</td>
                                         </tr>
                                     @empty
-                                        <tr><td colspan="3" class="text-center text-muted">Aucune donnée.</td></tr>
+                                        <tr><td colspan="4" class="text-center text-muted">Aucune donnée.</td></tr>
                                     @endforelse
                                 </tbody>
                             </table>
@@ -181,18 +220,19 @@
 
 <script>
 (function () {
-    const TOP_VEHICLES = @json($stats['top_vehicles']);
     let chartTopVehicles = null;
 
     function initChart() {
         const el = document.getElementById('chartTopVehicles');
         if (!el || typeof Chart === 'undefined') return;
         if (chartTopVehicles) { chartTopVehicles.destroy(); chartTopVehicles = null; }
-        if (!TOP_VEHICLES.length) return;
+        const topVehicles = JSON.parse(el.dataset.topVehicles || '[]');
+        if (!topVehicles.length) return;
+        const TOP_VEHICLES = topVehicles;
         chartTopVehicles = new Chart(el, {
             type: 'bar',
             data: {
-                labels: TOP_VEHICLES.map(r => r.name),
+                labels: topVehicles.map(r => r.name),
                 datasets: [
                     { label: 'Déplacements', data: TOP_VEHICLES.map(r => r.missions), backgroundColor: 'rgba(26,84,144,.75)', borderRadius: 4, yAxisID: 'y' },
                     { label: 'Distance (km)', data: TOP_VEHICLES.map(r => r.distance), backgroundColor: 'rgba(0,184,212,.55)', borderRadius: 4, yAxisID: 'y1' },

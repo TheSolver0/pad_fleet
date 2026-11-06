@@ -19,6 +19,7 @@ class ControlSheets extends Component
 
     public string $search = '';
     public bool $showFormModal  = false;
+    public bool $showDraftPrompt = false;
     public bool $showDeleteModal = false;
     public bool $showViewModal   = false;
     public ?int $editingId = null;
@@ -91,6 +92,8 @@ class ControlSheets extends Component
                 $this->showFormModal = true;
             }
         }
+        $this->showDraftPrompt = ! $this->showFormModal && (bool) auth()->user()
+            && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'control-sheet-create');
     }
 
     private function initChecks(): void
@@ -113,6 +116,7 @@ class ControlSheets extends Component
         $offValue = is_string($onValue) ? null : false;
         $arr[$item][$key] = ($current === $onValue) ? $offValue : $onValue;
         $this->$section = $arr;
+        $this->saveDraft();
     }
 
     /**
@@ -166,6 +170,10 @@ class ControlSheets extends Component
 
     public function openCreate(): void
     {
+        if (auth()->user() && app(\App\Services\FormDraftService::class)->find(auth()->user(), 'control-sheet-create')) {
+            $this->showDraftPrompt = true;
+            return;
+        }
         $this->reset(['editingId', 'vehicle_id', 'mission_id', 'vehicle_schedule_id', 'driver_id',
             'ordre_mission', 'lieu', 'destination', 'date_depart', 'date_retour',
             'km_depart', 'km_retour', 'observations_depart', 'observations_retour',
@@ -283,7 +291,62 @@ class ControlSheets extends Component
         }
 
         $this->showFormModal = false;
+        $this->deleteDraft();
         $this->resetPage();
+    }
+
+    public function resumeDraft(): void
+    {
+        $draft = auth()->user() ? app(\App\Services\FormDraftService::class)->find(auth()->user(), 'control-sheet-create') : null;
+        if (! $draft) {
+            $this->showDraftPrompt = false;
+            return;
+        }
+        foreach ($draft->payload as $property => $value) {
+            if (property_exists($this, $property)) {
+                $this->{$property} = $value;
+            }
+        }
+        $this->editingId = null;
+        $this->showDraftPrompt = false;
+        $this->showFormModal = true;
+    }
+
+    public function discardDraft(): void
+    {
+        $this->deleteDraft();
+        $this->showDraftPrompt = false;
+    }
+
+    public function updated(string $property, mixed $value = null): void
+    {
+        if (! $this->showFormModal || $this->editingId || str_starts_with($property, 'before_photos') || str_starts_with($property, 'after_photos')) {
+            return;
+        }
+        $this->saveDraft();
+    }
+
+    private function saveDraft(): void
+    {
+        if (! auth()->user() || ! $this->showFormModal || $this->editingId) {
+            return;
+        }
+        app(\App\Services\FormDraftService::class)->save(auth()->user(), 'control-sheet-create', [
+            'vehicle_id' => $this->vehicle_id, 'mission_id' => $this->mission_id, 'vehicle_schedule_id' => $this->vehicle_schedule_id,
+            'driver_id' => $this->driver_id, 'ordre_mission' => $this->ordre_mission, 'lieu' => $this->lieu,
+            'destination' => $this->destination, 'date_depart' => $this->date_depart, 'date_retour' => $this->date_retour,
+            'km_depart' => $this->km_depart, 'km_retour' => $this->km_retour, 'docs_administratifs' => $this->docs_administratifs,
+            'controle_exterieur' => $this->controle_exterieur, 'compartiment_moteur' => $this->compartiment_moteur,
+            'controle_fonctionnalites' => $this->controle_fonctionnalites, 'outillages' => $this->outillages,
+            'observations_depart' => $this->observations_depart, 'observations_retour' => $this->observations_retour,
+        ]);
+    }
+
+    private function deleteDraft(): void
+    {
+        if (auth()->user()) {
+            app(\App\Services\FormDraftService::class)->forget(auth()->user(), 'control-sheet-create');
+        }
     }
 
     private function storeBase64Signature(string $base64): string
@@ -340,6 +403,19 @@ class ControlSheets extends Component
         $this->showPhotoModal = false;
         $this->before_photos = [];
         $this->after_photos  = [];
+    }
+
+    public function removePendingPhoto(string $type, int $index): void
+    {
+        if (! in_array($type, ['before', 'after'], true)) {
+            return;
+        }
+
+        $property = $type === 'before' ? 'before_photos' : 'after_photos';
+        if (isset($this->{$property}[$index])) {
+            unset($this->{$property}[$index]);
+            $this->{$property} = array_values($this->{$property});
+        }
     }
 
     public function deletePhoto(int $photoId): void

@@ -260,7 +260,7 @@
 
     {{-- ══ KPI VÉHICULES ══ --}}
     <div class="db-sec"><i class="bi bi-car-front"></i> Parc véhicules</div>
-    <div class="db-kpi-grid db-kpi-grid-4">
+    <div class="db-kpi-grid db-kpi-grid-5">
         <div class="db-kpi c-blue">
             <div class="db-kpi-inner">
                 <div>
@@ -355,6 +355,16 @@
                 <div class="db-kpi-ico red"><i class="bi bi-gear"></i></div>
             </div>
         </div>
+        <a href="{{ route('vehicles.index', ['status_filter' => 'repair']) }}" class="db-kpi c-cyan text-decoration-none" aria-label="Voir les véhicules au garage">
+            <div class="db-kpi-inner">
+                <div>
+                    <div class="db-kpi-lbl">Véhicules au garage</div>
+                    <div class="db-kpi-val cyan">{{ number_format($kpis['repair']) }}</div>
+                    <div class="db-kpi-sub">Voir la liste filtrée</div>
+                </div>
+                <div class="db-kpi-ico cyan"><i class="bi bi-wrench"></i></div>
+            </div>
+        </a>
     </div>
 
     {{-- ══ GARAGE / ATELIER — séparé du parc ══ --}}
@@ -525,7 +535,7 @@
             </div>
         </div>
         <div class="db-card">
-            <div class="db-card-head"><i class="bi bi-grid-3x3" style="color:var(--pad-cyan)"></i>Catégories</div>
+            <div class="db-card-head"><i class="bi bi-grid-3x3" style="color:var(--pad-cyan)"></i>Catégories véhicules</div>
             <div class="db-card-body" style="height:195px;position:relative">
                 <canvas id="chartCategory"></canvas>
             </div>

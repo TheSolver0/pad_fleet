@@ -16,6 +16,7 @@
                             <select class="form-select form-select-sm" wire:model="doc_type">
                                 <option value="assurance">Assurance</option>
                                 <option value="carte_grise">Carte grise (scan)</option>
+                                <option value="note_validation">Note de validation</option>
                                 <option value="autre">Autre</option>
                             </select>
                         </div>

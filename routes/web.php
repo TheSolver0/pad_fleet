@@ -27,11 +27,23 @@ Route::post('/logout', function () {
 })->name('logout')->middleware('auth');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/notifications/read-all', function () {
+        auth()->user()->unreadNotifications->markAsRead();
+        return back();
+    })->name('notifications.read-all');
+    Route::post('/notifications/{notification}/read', function (\Illuminate\Notifications\DatabaseNotification $notification) {
+        abort_unless($notification->notifiable_id === auth()->id() && $notification->notifiable_type === \App\Models\User::class, 403);
+        $notification->markAsRead();
+        return redirect($notification->data['url'] ?? route('dashboard'));
+    })->name('notifications.read');
     Route::get('/dashboard', DashboardIndex::class)->name('dashboard');
     Route::get('/vehicles', \App\Livewire\Portal\Vehicles\Index::class)->name('vehicles.index');
     Route::get('/vehicles/export/excel', [\App\Http\Controllers\ReportExportController::class, 'fleetCatalogExcel'])->name('vehicles.export.excel');
+    Route::get('/vehicles/export/pdf', [\App\Http\Controllers\ReportExportController::class, 'fleetCatalogPdf'])->name('vehicles.export.pdf');
     Route::get('/vehicles/{vehicle}/pdf', \App\Http\Controllers\VehiclePdfController::class)->name('vehicles.pdf');
     Route::get('/motorcycles', \App\Livewire\Portal\Motorcycles\Index::class)->name('motorcycles.index');
+    Route::get('/motorcycles/export/excel', [\App\Http\Controllers\ReportExportController::class, 'fleetCatalogExcel'])->defaults('fleet', 'motorcycles')->name('motorcycles.export.excel');
+    Route::get('/motorcycles/export/pdf', [\App\Http\Controllers\ReportExportController::class, 'fleetCatalogPdf'])->defaults('fleet', 'motorcycles')->name('motorcycles.export.pdf');
     Route::get('/carte-grises', \App\Livewire\Portal\CarteGrises\Index::class)->name('carte-grises.index');
     Route::get('/brands', \App\Livewire\Portal\Brands\Index::class)->name('brands.index');
     Route::get('/vehicle-models', \App\Livewire\Portal\VehicleModels\Index::class)->name('vehicle-models.index');

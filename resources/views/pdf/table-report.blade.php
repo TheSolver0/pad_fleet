@@ -19,10 +19,12 @@
 
     <div class="meta">
         <strong>Période :</strong>
-        {{ \Carbon\Carbon::parse($start_date)->format('d/m/Y') }}
-        -
-        {{ \Carbon\Carbon::parse($end_date)->format('d/m/Y') }}
-        <br>
+        @if($start_date && $end_date)
+            {{ \Carbon\Carbon::parse($start_date)->format('d/m/Y') }}
+            -
+            {{ \Carbon\Carbon::parse($end_date)->format('d/m/Y') }}
+            <br>
+        @endif
         @if(isset($vehicle_category))
             <strong>Catégorie :</strong> {{ $vehicle_category !== '' ? $vehicle_category : 'Toutes' }}<br>
         @endif

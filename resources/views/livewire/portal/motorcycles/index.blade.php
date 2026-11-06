@@ -16,6 +16,8 @@
                     </select>
                 </div>
                 <div class="module-toolbar-actions d-flex align-items-center gap-2">
+                    <a href="{{ route('motorcycles.export.excel', ['search' => $search, 'status_filter' => $status_filter]) }}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+                    <a href="{{ route('motorcycles.export.pdf', ['search' => $search, 'status_filter' => $status_filter]) }}" class="btn btn-sm btn-outline-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
                     <div class="btn-group btn-group-sm" role="group">
                         <button type="button" class="btn btn-outline-secondary {{ $view_mode === 'table' ? 'active' : '' }}" wire:click="setViewMode('table')" title="Vue tableau">
                             <i class="bi bi-table"></i>

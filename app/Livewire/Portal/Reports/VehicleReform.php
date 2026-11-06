@@ -10,7 +10,7 @@ use Livewire\Component;
 
 class VehicleReform extends Component
 {
-    public string $filter = 'all'; // all, reformed, near_reform, ok
+    public string $filter = 'all'; // all, eligible, validated_reform, proposed, ok
     public string $vehicle_category = '';
     public string $sort_by = 'reform_urgency'; // reform_urgency, maintenance_cost, cost_ratio
     public bool $showEditModal = false;
@@ -61,7 +61,7 @@ class VehicleReform extends Component
         $data = [];
 
         foreach ($query->get() as $vehicle) {
-            $reformDate = $vehicle->purchase_date->copy()->addYears(12);
+            $reformDate = $vehicle->purchase_date->copy()->addYears(Vehicle::REFORM_YEARS);
             $daysToReform = (int) $now->diffInDays($reformDate, false);
             $ageYears = $vehicle->purchase_date->diffInYears($now);
 
@@ -72,16 +72,11 @@ class VehicleReform extends Component
                 $totalMaintenance += $repair->expenses->sum('amount');
             }
 
-            $hasActiveReform = $vehicle->reform
-                && in_array($vehicle->reform->status, ['proposed', 'approved', 'completed'], true);
-
-            if ($hasActiveReform || $vehicle->status === Vehicle::STATUS_OUT_OF_SERVICE || $vehicle->shouldBeReformed()) {
-                $status = 'reformed';
-            } elseif ($vehicle->isNearReform()) {
-                $status = 'near_reform';
-            } else {
-                $status = 'ok';
-            }
+            $eligible = $vehicle->shouldBeReformed();
+            $validatedReform = $vehicle->reform
+                && in_array($vehicle->reform->status, ['approved', 'completed'], true);
+            $proposedReform = $vehicle->reform?->status === 'proposed';
+            $status = $validatedReform ? 'validated_reform' : ($eligible ? 'eligible' : ($proposedReform ? 'proposed' : 'ok'));
 
             $venalValue = (float) ($vehicle->venal_value ?? $vehicle->computeVenalValue() ?? 0);
             $purchasePrice = (float) ($vehicle->purchase_price ?? 0);
@@ -94,6 +89,8 @@ class VehicleReform extends Component
                 'days_to_reform'    => $daysToReform,
                 'age_years'         => $ageYears,
                 'status'            => $status,
+                'eligible'          => $eligible,
+                'validated_reform'  => $validatedReform,
                 'total_maintenance' => $totalMaintenance,
                 'venal_value'       => $venalValue,
                 'purchase_price'    => $purchasePrice,
@@ -116,8 +113,9 @@ class VehicleReform extends Component
 
         return [
             'total'            => count($all),
-            'already_reformed' => count(array_filter($all, fn ($d) => $d['status'] === 'reformed')),
-            'near_reform'      => count(array_filter($all, fn ($d) => $d['status'] === 'near_reform')),
+            'eligible'         => count(array_filter($all, fn ($d) => $d['eligible'])),
+            'validated_reform' => count(array_filter($all, fn ($d) => $d['validated_reform'])),
+            'proposed'         => count(array_filter($all, fn ($d) => $d['status'] === 'proposed')),
             'ok'               => count(array_filter($all, fn ($d) => $d['status'] === 'ok')),
             'economic_alerts'  => count(array_filter($all, fn ($d) => $d['economic_alert'])),
         ];

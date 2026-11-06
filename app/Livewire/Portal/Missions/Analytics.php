@@ -5,6 +5,7 @@ namespace App\Livewire\Portal\Missions;
 use App\Models\Direction;
 use App\Models\Driver;
 use App\Models\Mission;
+use App\Models\Mechanic;
 use App\Models\VehicleSchedule;
 use App\Models\Vehicle;
 use App\Models\Department;
@@ -18,7 +19,9 @@ class Analytics extends Component
 {
     public string $start_date = '';
     public string $end_date = '';
+    public string $period = 'month';
     public ?int $driver_id = null;
+    public ?int $technician_id = null;
     public ?int $direction_id = null;
     public string $status = '';
     public ?int $vehicle_id = null;
@@ -31,14 +34,50 @@ class Analytics extends Component
 
     public function mount(): void
     {
-        $this->start_date = now()->startOfMonth()->toDateString();
-        $this->end_date = now()->endOfMonth()->toDateString();
+        $this->applyPeriod();
+    }
+
+    public function updatedPeriod(): void
+    {
+        $this->applyPeriod();
+    }
+
+    public function updatedStartDate(): void
+    {
+        $this->period = 'custom';
+    }
+
+    public function updatedEndDate(): void
+    {
+        $this->period = 'custom';
+    }
+
+    private function applyPeriod(): void
+    {
+        if ($this->period === 'custom') {
+            return;
+        }
+
+        $now = now();
+        [$start, $end] = match ($this->period) {
+            'week' => [$now->copy()->startOfWeek(), $now->copy()->endOfWeek()],
+            'quarter' => [$now->copy()->firstOfQuarter(), $now->copy()->lastOfQuarter()],
+            'semester' => $now->month <= 6
+                ? [$now->copy()->startOfYear(), $now->copy()->startOfYear()->addMonths(5)->endOfMonth()]
+                : [$now->copy()->startOfYear()->addMonths(6), $now->copy()->endOfYear()],
+            'year' => [$now->copy()->startOfYear(), $now->copy()->endOfYear()],
+            default => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
+        };
+
+        $this->start_date = $start->toDateString();
+        $this->end_date = $end->toDateString();
     }
 
     public function getStatsProperty(): array
     {
         $start = Carbon::parse($this->start_date)->startOfDay();
         $end = Carbon::parse($this->end_date)->endOfDay();
+        $periodDays = max(1, $start->diffInDays($end) + 1);
 
         $query = Mission::query()
             ->whereBetween('date_start', [$start, $end])
@@ -46,6 +85,9 @@ class Analytics extends Component
 
         if ($this->driver_id) {
             $query->where('driver_id', $this->driver_id);
+        }
+        if ($this->technician_id) {
+            $query->whereHas('technicians', fn ($q) => $q->whereKey($this->technician_id));
         }
         if ($this->direction_id) {
             $query->whereHas('demandeur', fn ($q) => $q->where('direction_id', $this->direction_id));
@@ -80,7 +122,7 @@ class Analytics extends Component
             };
             $scheduleStatus ? $scheduleQuery->where('status', $scheduleStatus) : $scheduleQuery->whereRaw('1 = 0');
         }
-        if ($this->direction_id || $this->department_id || $this->org_service_id || $this->demandeur_id || $this->raison !== '' || $this->travel_type !== '') {
+        if ($this->technician_id || $this->direction_id || $this->department_id || $this->org_service_id || $this->demandeur_id || $this->raison !== '' || $this->travel_type !== '') {
             $scheduleQuery->whereRaw('1 = 0');
         }
         $schedules = $scheduleQuery->get();
@@ -97,12 +139,13 @@ class Analytics extends Component
 
         $topDrivers = $missions
             ->groupBy('driver_id')
-            ->map(function ($items) {
+            ->map(function ($items) use ($periodDays) {
                 $driver = $items->first()?->driver;
                 return [
                     'name' => $driver ? $driver->full_name : 'Non affecté',
                     'missions' => $items->count(),
-                    'distance' => (int) $items->sum('distance_km'),
+                    'distance' => (int) $items->where('status', Mission::STATUS_COMPLETED)->sum('distance_km'),
+                    'frequency' => round($items->count() / $periodDays * 30, 1),
                 ];
             })
             ->sortByDesc('missions')
@@ -121,12 +164,13 @@ class Analytics extends Component
 
         $topVehicles = $missions
             ->groupBy('vehicle_id')
-            ->map(function ($items) {
+            ->map(function ($items) use ($periodDays) {
                 $vehicle = $items->first()?->vehicle;
                 return [
                     'name' => $vehicle ? $vehicle->registration : 'Non affecté',
                     'missions' => $items->count(),
-                    'distance' => (int) $items->sum('distance_km'),
+                    'distance' => (int) $items->where('status', Mission::STATUS_COMPLETED)->sum('distance_km'),
+                    'frequency' => round($items->count() / $periodDays * 30, 1),
                 ];
             })
             ->sortByDesc('missions')
@@ -154,7 +198,7 @@ class Analytics extends Component
                     return [
                         'id' => $tech->id,
                         'name' => trim(($tech->last_name ?? '') . ' ' . ($tech->first_name ?? '')),
-                        'distance' => (int) ($mission->distance_km ?? 0),
+                        'distance' => $mission->status === Mission::STATUS_COMPLETED ? (int) ($mission->distance_km ?? 0) : 0,
                     ];
                 });
             })
@@ -163,6 +207,7 @@ class Analytics extends Component
                 'name' => $items->first()['name'] ?: 'Technicien',
                 'missions' => $items->count(),
                 'distance' => (int) $items->sum('distance'),
+                'frequency' => round($items->count() / $periodDays * 30, 1),
             ])
             ->sortByDesc('missions')
             ->take(5)
@@ -170,7 +215,8 @@ class Analytics extends Component
 
         return [
             'total' => $missions->count() + $schedules->count(),
-            'distance' => (int) $missions->sum('distance_km') + (int) $schedules->sum(fn (VehicleSchedule $schedule) => $schedule->actual_distance ?? 0),
+            'distance' => (int) $missions->where('status', Mission::STATUS_COMPLETED)->sum('distance_km') + (int) $schedules->where('status', VehicleSchedule::STATUS_COMPLETED)->sum(fn (VehicleSchedule $schedule) => $schedule->actual_distance ?? 0),
+            'period_days' => $periodDays,
             'by_status' => $countByStatus,
             'top_drivers' => $topDrivers,
             'top_vehicles' => $topVehicles,
@@ -191,6 +237,7 @@ class Analytics extends Component
         return view('livewire.portal.missions.analytics', [
             'stats' => $this->stats,
             'drivers' => Driver::orderBy('last_name')->get(['id', 'first_name', 'last_name']),
+            'technicians' => Mechanic::where('is_active', true)->orderBy('last_name')->get(['id', 'first_name', 'last_name']),
             'directions' => Direction::orderBy('name')->get(['id', 'name']),
             'departments' => Department::orderBy('name')->get(['id', 'name']),
             'orgServices' => OrgService::orderBy('name')->get(['id', 'name']),

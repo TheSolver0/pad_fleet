@@ -9,6 +9,8 @@
             : strtoupper(mb_substr($user->name, 0, 2));
     }
     $userMeta = trim(($user?->matricule ? 'Mat. ' . $user->matricule : '') . ($user?->occupation ? ' · ' . $user->occupation : ''));
+    $notifications = $user ? $user->notifications()->latest()->limit(6)->get() : collect();
+    $unreadNotifications = $user ? $user->unreadNotifications()->count() : 0;
 @endphp
 <header class="topbar">
     <div class="topbar-left">
@@ -45,48 +47,42 @@
         <div class="dropdown">
             <button class="topbar-btn position-relative dropdown-toggle dropdown-toggle-no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
                 <i class="bi bi-bell"></i>
-                <span class="badge notif-badge">3</span>
+                @if ($unreadNotifications)
+                    <span class="badge notif-badge">{{ $unreadNotifications }}</span>
+                @endif
             </button>
             <ul class="dropdown-menu dropdown-menu-end" style="min-width: 320px; max-width: 360px;">
-                <li class="dropdown-header">Notifications</li>
-                <li>
-                    <button class="notif-item unread" type="button">
-                        <span class="notif-dot success"></span>
-                        <div>
-                            <div>Véhicule AA-123-BB rendu disponible</div>
-                            <small class="text-muted">Il y a 15 min</small>
-                        </div>
-                    </button>
+                <li class="dropdown-header d-flex align-items-center justify-content-between">
+                    <span>Notifications</span>
+                    @if ($unreadNotifications)
+                        <form method="post" action="{{ route('notifications.read-all') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-link p-0 border-0 small">Tout lire</button>
+                        </form>
+                    @endif
                 </li>
-                <li>
-                    <button class="notif-item unread" type="button">
-                        <span class="notif-dot warning"></span>
-                        <div>
-                            <div>Réparation terminée — XY-456-CD</div>
-                            <small class="text-muted">Il y a 1 h</small>
-                        </div>
-                    </button>
-                </li>
-                <li>
-                    <button class="notif-item unread" type="button">
-                        <span class="notif-dot danger"></span>
-                        <div>
-                            <div>Nouveau sinistre déclaré #12</div>
-                            <small class="text-muted">Il y a 2 h</small>
-                        </div>
-                    </button>
-                </li>
-                <li>
-                    <button class="notif-item" type="button">
-                        <span class="notif-dot info"></span>
-                        <div>
-                            <div>Assurance ZZ-789-EF renouvelée</div>
-                            <small class="text-muted">Hier</small>
-                        </div>
-                    </button>
-                </li>
-                <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item text-center text-primary small" href="#">Voir toutes les notifications</a></li>
+                @forelse ($notifications as $notification)
+                    @php
+                        $data = $notification->data ?? [];
+                        $level = in_array($data['level'] ?? 'info', ['success', 'warning', 'danger', 'info'], true)
+                            ? $data['level']
+                            : 'info';
+                    @endphp
+                    <li>
+                        <form method="post" action="{{ route('notifications.read', $notification) }}">
+                            @csrf
+                            <button class="notif-item {{ is_null($notification->read_at) ? 'unread' : '' }}" type="submit">
+                                <span class="notif-dot {{ $level }}"></span>
+                                <div>
+                                    <div>{{ $data['title'] ?? 'Notification' }}</div>
+                                    <small class="text-muted">{{ $notification->created_at?->diffForHumans() }}</small>
+                                </div>
+                            </button>
+                        </form>
+                    </li>
+                @empty
+                    <li><span class="dropdown-item-text text-muted small">Aucune notification.</span></li>
+                @endforelse
             </ul>
         </div>
 
