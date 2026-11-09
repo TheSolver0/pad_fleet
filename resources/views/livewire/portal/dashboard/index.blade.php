@@ -173,6 +173,8 @@
 }
 @media (max-width: 1024px) {
     .db-kpi-grid-5 { grid-template-columns: repeat(3,1fr); }
+    /* 10 cartes : 2 colonnes pour éviter une carte orpheline sur la dernière ligne */
+    .db-kpi-grid-fleet { grid-template-columns: repeat(2,1fr); }
     .db-g3 { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 768px) {
@@ -260,7 +262,7 @@
 
     {{-- ══ KPI VÉHICULES ══ --}}
     <div class="db-sec"><i class="bi bi-car-front"></i> Parc véhicules</div>
-    <div class="db-kpi-grid db-kpi-grid-5">
+    <div class="db-kpi-grid db-kpi-grid-5 db-kpi-grid-fleet">
         <div class="db-kpi c-blue">
             <div class="db-kpi-inner">
                 <div>
@@ -291,6 +293,16 @@
                 <div class="db-kpi-ico indigo"><i class="bi bi-signpost-2"></i></div>
             </div>
         </div>
+        <a href="{{ route('vehicles.index', ['status_filter' => 'repair']) }}" class="db-kpi c-cyan text-decoration-none" aria-label="Voir les véhicules au garage">
+            <div class="db-kpi-inner">
+                <div>
+                    <div class="db-kpi-lbl">Véhicules au garage</div>
+                    <div class="db-kpi-val cyan">{{ number_format($kpis['repair']) }}</div>
+                    <div class="db-kpi-sub">Voir la liste filtrée</div>
+                </div>
+                <div class="db-kpi-ico cyan"><i class="bi bi-wrench"></i></div>
+            </div>
+        </a>
         <div class="db-kpi c-red">
             <div class="db-kpi-inner">
                 <div>
@@ -301,10 +313,8 @@
                 <div class="db-kpi-ico red"><i class="bi bi-exclamation-triangle"></i></div>
             </div>
         </div>
-    </div>
 
-    {{-- ══ KPI OPÉRATIONNEL ══ --}}
-    <div class="db-kpi-grid db-kpi-grid-5" style="margin-top:.6rem">
+        {{-- ══ KPI OPÉRATIONNEL ══ --}}
         <div class="db-kpi c-indigo">
             <div class="db-kpi-inner">
                 <div>
@@ -315,16 +325,6 @@
                 <div class="db-kpi-ico indigo"><i class="bi bi-calendar3-week"></i></div>
             </div>
         </div>
-        <div class="db-kpi c-orange">
-            <div class="db-kpi-inner">
-                <div>
-                    <div class="db-kpi-lbl">Assurances (30j)</div>
-                    <div class="db-kpi-val orange">{{ number_format($kpis['insurances_expiring_30']) }}</div>
-                    <div class="db-kpi-sub">À renouveler</div>
-                </div>
-                <div class="db-kpi-ico orange"><i class="bi bi-shield-exclamation"></i></div>
-            </div>
-        </div>
         <div class="db-kpi c-slate">
             <div class="db-kpi-inner">
                 <div>
@@ -333,6 +333,16 @@
                     <div class="db-kpi-sub">Total déplacements</div>
                 </div>
                 <div class="db-kpi-ico slate"><i class="bi bi-speedometer2"></i></div>
+            </div>
+        </div>
+        <div class="db-kpi c-orange">
+            <div class="db-kpi-inner">
+                <div>
+                    <div class="db-kpi-lbl">Assurances (30j)</div>
+                    <div class="db-kpi-val orange">{{ number_format($kpis['insurances_expiring_30']) }}</div>
+                    <div class="db-kpi-sub">À renouveler</div>
+                </div>
+                <div class="db-kpi-ico orange"><i class="bi bi-shield-exclamation"></i></div>
             </div>
         </div>
         <div class="db-kpi c-blue">
@@ -355,16 +365,6 @@
                 <div class="db-kpi-ico red"><i class="bi bi-gear"></i></div>
             </div>
         </div>
-        <a href="{{ route('vehicles.index', ['status_filter' => 'repair']) }}" class="db-kpi c-cyan text-decoration-none" aria-label="Voir les véhicules au garage">
-            <div class="db-kpi-inner">
-                <div>
-                    <div class="db-kpi-lbl">Véhicules au garage</div>
-                    <div class="db-kpi-val cyan">{{ number_format($kpis['repair']) }}</div>
-                    <div class="db-kpi-sub">Voir la liste filtrée</div>
-                </div>
-                <div class="db-kpi-ico cyan"><i class="bi bi-wrench"></i></div>
-            </div>
-        </a>
     </div>
 
     {{-- ══ GARAGE / ATELIER — séparé du parc ══ --}}
