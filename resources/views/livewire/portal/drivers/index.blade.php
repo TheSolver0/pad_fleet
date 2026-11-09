@@ -355,13 +355,7 @@
                                     <div wire:loading wire:target="{{ $doc['field'] }}" class="small text-muted mt-1">Téléversement…</div>
 
                                     @if($doc['file'])
-                                        <div class="mt-2">
-                                            @if(in_array(strtolower($doc['file']->getClientOriginalExtension()), ['jpg','jpeg','png']))
-                                                <img src="{{ $doc['file']->temporaryUrl() }}" class="img-thumbnail" style="max-height:120px">
-                                            @else
-                                                <div class="small"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ $doc['file']->getClientOriginalName() }}</div>
-                                            @endif
-                                        </div>
+                                        {{-- Aperçu du fichier nouvellement sélectionné : géré globalement par public/js/document-preview.js --}}
                                     @elseif($doc['existing'])
                                         <div class="mt-2">
                                             @if(preg_match('/\.(jpe?g|png)$/i', $doc['existing']))
@@ -373,7 +367,7 @@
                                             @endif
                                             <div>
                                                 <a href="{{ asset('storage/' . $doc['existing']) }}" target="_blank" class="btn btn-sm btn-outline-secondary mt-1">
-                                                    <i class="bi bi-download me-1"></i>Télécharger
+                                                    <i class="bi bi-eye me-1"></i>Visualiser
                                                 </a>
                                             </div>
                                         </div>

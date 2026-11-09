@@ -54,7 +54,7 @@
                             <td class="small">{{ \Str::limit($cg->notes, 40) ?? '—' }}</td>
                             <td>
                                 @if($cg->file_path)
-                                    <a href="{{ asset('storage/' . $cg->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                                    <a href="{{ asset('storage/' . $cg->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Visualiser"><i class="bi bi-eye"></i></a>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif

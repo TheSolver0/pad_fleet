@@ -95,8 +95,8 @@
                         <td><small>{{ $doc->created_at->format('d/m/Y') }}</small></td>
                         <td class="text-end">
                             <a href="{{ $doc->file_url }}" target="_blank"
-                                class="btn btn-sm btn-outline-primary" title="Télécharger / Voir">
-                                <i class="bi bi-download"></i>
+                                class="btn btn-sm btn-outline-primary" title="Visualiser">
+                                <i class="bi bi-eye"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-outline-info"
                                 wire:click="openValidation({{ $doc->id }})" title="Valider">

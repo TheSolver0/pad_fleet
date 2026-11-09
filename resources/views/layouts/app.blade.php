@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ asset('css/document-preview.css') }}?v={{ @filemtime(public_path('css/document-preview.css')) }}" rel="stylesheet">
 
     @stack('styles')
     <style>
@@ -459,6 +460,7 @@ document.addEventListener('livewire:init', function() {
     });
 });
 </script>
+<script src="{{ asset('js/document-preview.js') }}?v={{ @filemtime(public_path('js/document-preview.js')) }}"></script>
 @livewireScripts
 @stack('scripts')
 

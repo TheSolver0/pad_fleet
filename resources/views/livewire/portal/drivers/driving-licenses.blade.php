@@ -224,14 +224,7 @@
                                     <div wire:loading wire:target="license_file" class="small text-muted mt-1">Téléversement…</div>
 
                                     @if($license_file)
-                                        {{-- Aperçu du fichier nouvellement sélectionné --}}
-                                        <div class="mt-2">
-                                            @if(in_array(strtolower($license_file->getClientOriginalExtension()), ['jpg','jpeg','png']))
-                                                <img src="{{ $license_file->temporaryUrl() }}" class="img-thumbnail" style="max-height:120px">
-                                            @else
-                                                <div class="small"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ $license_file->getClientOriginalName() }}</div>
-                                            @endif
-                                        </div>
+                                        {{-- Aperçu du fichier nouvellement sélectionné : géré globalement par public/js/document-preview.js --}}
                                     @elseif($existing_file_path)
                                         {{-- Fichier déjà enregistré : aperçu + téléchargement --}}
                                         <div class="mt-2">
@@ -244,7 +237,7 @@
                                             @endif
                                             <div>
                                                 <a href="{{ asset('storage/' . $existing_file_path) }}" target="_blank" class="btn btn-sm btn-outline-secondary mt-1">
-                                                    <i class="bi bi-download me-1"></i>Télécharger
+                                                    <i class="bi bi-eye me-1"></i>Visualiser
                                                 </a>
                                             </div>
                                         </div>

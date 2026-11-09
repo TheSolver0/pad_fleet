@@ -38,7 +38,7 @@
                             <li wire:key="moto-doc-{{ $doc->id }}" class="list-group-item d-flex justify-content-between align-items-center py-2">
                                 <span><span class="badge bg-light text-dark me-2">{{ $doc->type_label }}</span> {{ $doc->original_name ?: basename($doc->file_path) }} @if($doc->expires_at)<span class="text-muted">— Expire {{ $doc->expires_at->format('d/m/Y') }}</span>@endif</span>
                                 <span>
-                                    <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                                    <a href="{{ asset('storage/' . $doc->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Visualiser"><i class="bi bi-eye"></i></a>
                                     <button type="button" class="btn btn-sm btn-outline-danger" wire:click="deleteDocument({{ $doc->id }})"><i class="bi bi-trash"></i></button>
                                 </span>
                             </li>
@@ -137,7 +137,7 @@
                                         <td class="small">{{ \Str::limit($cg->notes, 40) ?? '—' }}</td>
                                         <td>
                                             @if($cg->file_path)
-                                                <a href="{{ asset('storage/' . $cg->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                                                <a href="{{ asset('storage/' . $cg->file_path) }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Visualiser"><i class="bi bi-eye"></i></a>
                                             @else
                                                 <span class="text-muted">—</span>
                                             @endif

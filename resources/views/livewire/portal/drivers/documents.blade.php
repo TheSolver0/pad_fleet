@@ -25,7 +25,7 @@
                                 @endif
                             </span>
                             <a class="btn btn-sm btn-outline-primary" href="{{ asset('storage/' . $doc->file_path) }}" target="_blank">
-                                <i class="bi bi-download"></i>
+                                <i class="bi bi-eye"></i>
                             </a>
                         </li>
                     @empty
@@ -43,7 +43,7 @@
                             </span>
                             @if($cg->file_path)
                                 <a class="btn btn-sm btn-outline-primary" href="{{ asset('storage/' . $cg->file_path) }}" target="_blank">
-                                    <i class="bi bi-download"></i>
+                                    <i class="bi bi-eye"></i>
                                 </a>
                             @endif
                         </li>
