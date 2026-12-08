@@ -23,7 +23,10 @@ return new class extends Migration
             $table->foreignId('material_need_id')->constrained()->cascadeOnDelete();
             $table->foreignId('control_sheet_id')->nullable()->constrained('vehicle_control_sheets')->nullOnDelete();
             $table->date('observed_at');
-            $table->unique(['material_need_id', 'control_sheet_id']);
+            $table->unique(
+                ['material_need_id', 'control_sheet_id'],
+                'mno_need_sheet_unique'
+            );
         });
         // Existing explicit absences are imported without changing the source sheets.
         \App\Models\VehicleControlSheet::orderBy('id')->chunkById(100, function ($sheets) {
