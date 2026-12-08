@@ -12,7 +12,8 @@
    <div class="col-md-4"><strong>Motif</strong><div>{{ $viewingMission->raison ?: '—' }}</div></div>
    <div class="col-md-4"><strong>Kilométrage</strong><div>{{ $viewingMission->km_departure ?? '—' }} → {{ $viewingMission->km_return ?? '—' }} ({{ $viewingMission->distance_km ?? '—' }} km)</div></div>
    <div class="col-md-4"><strong>Statut</strong><div>{{ $viewingMission->status_label }}</div></div>
-   <div class="col-12"><strong>Documents ({{ $viewingMission->documents->count() }})</strong><ul>@forelse($viewingMission->documents as $document)<li>{{ $document->original_filename ?? basename($document->file_path) }} — {{ $document->type }}</li>@empty<li>Aucun document</li>@endforelse</ul></div>
+   <div class="col-12"><strong>Documents ({{ $viewingMission->documents->count() }})</strong><ul>@forelse($viewingMission->documents as $document)<li>{{ $document->original_name ?: basename($document->file_path) }} — {{ $document->document_type_label }} <a href="{{ route('deplacements.documents.show', $document) }}" target="_blank" rel="noopener">Consulter</a> <a href="{{ route('deplacements.documents.show', ['document' => $document, 'download' => 1]) }}">Télécharger</a>@if($document->caption) — {{ $document->caption }}@endif</li>@empty<li>Aucun document</li>@endforelse</ul></div>
+   @include('livewire.portal.missions.partials.control-photos')
    <div class="col-12"><strong>Historique</strong><div>Créé le {{ $viewingMission->created_at?->format('d/m/Y H:i') }}; mis à jour le {{ $viewingMission->updated_at?->format('d/m/Y H:i') }}; {{ $viewingMission->controlSheets->count() }} fiche(s) de contrôle.</div></div>
   </div></div>
   <div class="modal-footer"><button class="btn btn-secondary" wire:click="$set('showViewModal', false)">Fermer</button></div>

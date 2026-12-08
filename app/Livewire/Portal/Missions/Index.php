@@ -837,7 +837,7 @@ class Index extends Component
         $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
         $orgServices = \App\Models\OrgService::orderBy('name')->get(['id', 'name']);
         $viewingMission = $this->viewingId
-            ? Mission::with(['vehicle.vehicleModel.brand', 'driver', 'demandeur.direction', 'demandeur.department', 'demandeur.orgService', 'city', 'documents', 'photos', 'controlSheets', 'approvedByUser', 'compteRenduByUser'])->find($this->viewingId)
+            ? Mission::with(['vehicle.vehicleModel.brand', 'driver', 'demandeur.direction', 'demandeur.department', 'demandeur.orgService', 'city', 'documents', 'photos', 'controlSheets.photos', 'approvedByUser', 'compteRenduByUser'])->find($this->viewingId)
             : null;
 
         return view('livewire.portal.missions.index', [

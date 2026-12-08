@@ -255,5 +255,6 @@ $checkSections = [
     @if($sheet->ordre_mission) — OM : {{ $sheet->ordre_mission }}@endif
 </div>
 
+@include('pdf.control-sheet-photos')
 </body>
 </html>

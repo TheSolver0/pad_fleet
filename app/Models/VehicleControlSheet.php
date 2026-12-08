@@ -178,6 +178,11 @@ class VehicleControlSheet extends Model
     protected static function booted(): void
     {
         static::bootAuditable();
+        static::saved(function (self $sheet): void {
+            if ($sheet->wasRecentlyCreated || $sheet->wasChanged(['outillages', 'vehicle_id'])) {
+                app(\App\Services\MaterialNeedService::class)->record($sheet);
+            }
+        });
         static::created(function (self $sheet): void {
             $sheet->loadMissing('vehicle');
             app(\App\Services\FleetNotificationService::class)->notify('control-sheet-'.$sheet->id, 'Fiche de contrôle enregistrée'.($sheet->vehicle ? ' : '.$sheet->vehicle->registration : ''), route('vehicles.control-sheets'), 'info');

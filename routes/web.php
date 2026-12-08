@@ -27,6 +27,9 @@ Route::post('/logout', function () {
 })->name('logout')->middleware('auth');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/deplacements/documents/{document}', \App\Http\Controllers\MissionDocumentController::class)->name('deplacements.documents.show');
+    Route::get('/stock/material-needs', \App\Livewire\Portal\Stock\MaterialNeeds::class)->name('stock.material-needs')->middleware('permission:gestion-stock');
+    Route::get('/stock/material-needs/export/{format}', \App\Http\Controllers\MaterialNeedsExportController::class)->whereIn('format', ['pdf', 'excel'])->name('stock.material-needs.export')->middleware('permission:gestion-stock');
     Route::post('/notifications/read-all', function () {
         auth()->user()->unreadNotifications->markAsRead();
         return back();

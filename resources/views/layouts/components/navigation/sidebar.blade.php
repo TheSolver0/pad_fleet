@@ -90,8 +90,9 @@
             'id'     => 'stocks',
             'label'  => 'Stocks & Achats',
             'icon'   => 'bi bi-box-seam',
-            'routes' => ['stock.index', 'stock.articles', 'stock.categories', 'stock.entries', 'stock.purchase-orders', 'suppliers.index', 'prestataire-evaluations.index'],
+            'routes' => ['stock.material-needs', 'stock.index', 'stock.articles', 'stock.categories', 'stock.entries', 'stock.purchase-orders', 'suppliers.index', 'prestataire-evaluations.index'],
             'items'  => [
+                ['route' => 'stock.material-needs', 'label' => 'Besoins matériels', 'icon' => 'bi bi-tools', 'can' => 'gestion-stock'],
                 ['route' => 'stock.index',                    'label' => 'Stocks',                   'icon' => 'bi bi-layers-fill'],
                 ['route' => 'stock.articles',                 'label' => 'Articles',                 'icon' => 'bi bi-box'],
                 ['route' => 'stock.categories',               'label' => 'Catégories',               'icon' => 'bi bi-tags-fill'],
